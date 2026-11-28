@@ -647,10 +647,11 @@
           </div>
 
           <div>
-            <label for="settings-gemini-model" class="block text-xs font-extrabold text-slate-800 dark:text-slate-100 mb-1">🤖 AI 分析模型（自動追蹤最新免費 Flash）</label>
+            <label for="settings-gemini-model" class="block text-xs font-extrabold text-slate-800 dark:text-slate-100 mb-1">🤖 AI 分析模型（2026 最新支援版本）</label>
             <select id="settings-gemini-model" class="w-full rounded-xl border border-[#e2e8f0] dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:border-emerald-500 focus:outline-none">
-              <option value="gemini-flash-latest">gemini-flash-latest（自動追蹤最新免費 Flash 模型・推薦）</option>
-              <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite（輕量備用）</option>
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（預設・最快且最省免費額度）</option>
+              <option value="gemini-3.8-flash">gemini-3.8-flash（高精準度・複雜餐點推薦）</option>
+              <option value="gemini-3.6-flash">gemini-3.6-flash（備用 Flash）</option>
             </select>
           </div>
 
@@ -673,7 +674,7 @@
       getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
-      getFirestore, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
+      initializeFirestore, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
       onSnapshot, collection
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
@@ -697,6 +698,8 @@
     const LOCAL_STORAGE_KEY = "diet_coach_state_v5";
     const GEMINI_KEY_STORAGE = "diet_coach_gemini_api_key";
     const GEMINI_MODEL_STORAGE = "diet_coach_gemini_model";
+    const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+    const FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.6-flash"];
 
     const DEFAULT_PROFILE = {
       goal_type: "增肌",
@@ -884,7 +887,7 @@
       setTimeout(() => {
         el.classList.add("translate-y-2", "opacity-0");
         setTimeout(() => el.remove(), 300);
-      }, 2800);
+      }, 3200);
     }
 
     function setSyncStatus(state, text) {
@@ -982,7 +985,7 @@
     }
 
     // ==========================================
-    // 3. Gemini API 呼叫 (自動追蹤最新 Flash 模型 + 404 自動偵測重試)
+    // 3. Gemini API 呼叫 (改用 3.5 Flash-Lite / 3.8 Flash + 自動備援)
     // ==========================================
     function getStoredGeminiKey() {
       return (localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim();
@@ -990,28 +993,12 @@
 
     function getStoredGeminiModel() {
       const saved = localStorage.getItem(GEMINI_MODEL_STORAGE);
-      if (!saved || saved === "gemini-2.5-flash") return "gemini-flash-latest";
+      // 自動淘汰已停用的 2.5 模型與舊別名
+      if (!saved || saved.includes("2.5") || saved.includes("2.0") || saved === "gemini-flash-latest") {
+        localStorage.setItem(GEMINI_MODEL_STORAGE, DEFAULT_GEMINI_MODEL);
+        return DEFAULT_GEMINI_MODEL;
+      }
       return saved;
-    }
-
-    async function detectAvailableFlashModel(apiKey) {
-      const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
-      if (!resp.ok) return null;
-      const data = await resp.json();
-      const candidates = (data.models || [])
-        .filter((m) =>
-          Array.isArray(m.supportedGenerationMethods) &&
-          m.supportedGenerationMethods.includes("generateContent") &&
-          m.name.includes("flash") &&
-          !m.name.includes("2.5-flash") &&
-          !m.name.includes("image") &&
-          !m.name.includes("audio") &&
-          !m.name.includes("tts")
-        )
-        .map((m) => m.name.replace(/^models\//, ""))
-        .sort()
-        .reverse();
-      return candidates[0] || null;
     }
 
     async function callGeminiAPI({ parts, systemInstruction = "" }) {
@@ -1020,7 +1007,9 @@
         window.openSettingsModal();
         throw new Error("請先在「⚙️ 設定」中貼上你的 Gemini API Key");
       }
-      let model = getStoredGeminiModel();
+
+      const primaryModel = getStoredGeminiModel();
+      const modelsToTry = [primaryModel, ...FALLBACK_MODELS.filter((m) => m !== primaryModel)];
 
       const payload = {
         contents: [{ role: "user", parts }],
@@ -1033,9 +1022,8 @@
         payload.systemInstruction = { parts: [{ text: systemInstruction }] };
       }
 
-      const delays = [1000, 2000];
       let lastError = null;
-      for (let attempt = 0; attempt <= delays.length; attempt++) {
+      for (const model of modelsToTry) {
         try {
           const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
           const resp = await fetch(url, {
@@ -1043,15 +1031,12 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload)
           });
+
           if (!resp.ok) {
             const errBody = await resp.text().catch(() => "");
             if (resp.status === 404) {
-              const fallbackModel = await detectAvailableFlashModel(apiKey);
-              if (fallbackModel && fallbackModel !== model) {
-                model = fallbackModel;
-                localStorage.setItem(GEMINI_MODEL_STORAGE, model);
-                continue;
-              }
+              lastError = new Error(`模型 ${model} 不可用 (404)`);
+              continue; // 自動嘗試下一個 3.x Flash 模型
             }
             if (resp.status === 429) {
               throw new Error("API 頻率過高 (429)，請稍候再試");
@@ -1061,15 +1046,18 @@
             }
             throw new Error(`HTTP ${resp.status}: ${errBody.slice(0, 140)}`);
           }
+
           const data = await resp.json();
           const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
           if (!text) throw new Error("AI 未回傳任何內容");
+          // 記住成功可用的模型
+          if (model !== primaryModel) {
+            localStorage.setItem(GEMINI_MODEL_STORAGE, model);
+          }
           return parseAiJson(text);
         } catch (err) {
           lastError = err;
-          if (attempt < delays.length && !String(err.message).includes("無效")) {
-            await new Promise((r) => setTimeout(r, delays[attempt]));
-          } else {
+          if (String(err.message).includes("無效") || String(err.message).includes("429")) {
             break;
           }
         }
@@ -1108,11 +1096,13 @@
 
       if (currentUser) {
         if (badge) {
-          badge.textContent = "已連線同步";
-          badge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300";
+          badge.textContent = useCloud ? "已連線同步" : "登入成功・資料庫離線";
+          badge.className = useCloud
+            ? "px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
+            : "px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700";
         }
         if (desc) desc.textContent = `目前登入帳號：${currentUser.email || currentUser.displayName || "Google 使用者"}`;
-        if (headerLabel) headerLabel.textContent = "已同步";
+        if (headerLabel) headerLabel.textContent = useCloud ? "已同步" : "設定";
         if (actions) {
           actions.innerHTML = `
             <button onclick="signOutGoogle()" class="w-full py-2 px-4 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition">
@@ -1250,12 +1240,27 @@
         updateSettingsModalUI();
       } catch (err) {
         console.error("Firestore 同步失敗:", err);
-        setSyncStatus("error", "雲端權限錯誤");
-        showToast(`Firestore 讀取失敗：${err.message}`, "error");
+        // 關鍵修正：雲端失敗時自動退回本機模式並完整顯示既有資料，不會讓畫面歸零
+        useCloud = false;
+        const isOffline = String(err.message || "").toLowerCase().includes("offline");
+        setSyncStatus("error", isOffline ? "Firestore 未建立或離線（暫用本機）" : "雲端權限不足（暫用本機）");
+        showToast(
+          isOffline
+            ? "請先到 Firebase 建立 Firestore 資料庫（目前暫用本機資料顯示）"
+            : `Firestore 錯誤：${err.message}`,
+          "error"
+        );
+        loadLocalStateOrDefaults();
+        renderAll();
+        updateSettingsModalUI();
       }
     }
 
     function initFirebase() {
+      // 先立即載入本機預設資料，確保畫面第一時間就有內容
+      loadLocalStateOrDefaults();
+      renderAll();
+
       const isConfigured =
         FIREBASE_CONFIG &&
         FIREBASE_CONFIG.apiKey &&
@@ -1265,8 +1270,6 @@
         firebaseReady = false;
         useCloud = false;
         setSyncStatus("ok", "本機儲存模式");
-        loadLocalStateOrDefaults();
-        renderAll();
         updateSettingsModalUI();
         return;
       }
@@ -1274,7 +1277,8 @@
       try {
         const app = initializeApp(FIREBASE_CONFIG);
         auth = getAuth(app);
-        db = getFirestore(app);
+        // 啟用自動偵測長輪詢，避免 Safari/Chrome 或防火牆誤判 Firestore 離線
+        db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
         firebaseReady = true;
 
         onAuthStateChanged(auth, (user) => {
@@ -1295,8 +1299,6 @@
         firebaseReady = false;
         useCloud = false;
         setSyncStatus("error", "Firebase 設定有誤");
-        loadLocalStateOrDefaults();
-        renderAll();
         updateSettingsModalUI();
       }
     }
@@ -1316,10 +1318,10 @@
 
     window.saveApiSettings = function () {
       const key = (document.getElementById("settings-gemini-key")?.value || "").trim();
-      const model = document.getElementById("settings-gemini-model")?.value || "gemini-flash-latest";
+      const model = document.getElementById("settings-gemini-model")?.value || DEFAULT_GEMINI_MODEL;
       localStorage.setItem(GEMINI_KEY_STORAGE, key);
       localStorage.setItem(GEMINI_MODEL_STORAGE, model);
-      showToast(key ? "已儲存 Gemini API Key 與模型設定" : "已清除本機 API Key", key ? "success" : "info");
+      showToast(key ? `已儲存設定（模型：${model}）` : "已清除本機 API Key", key ? "success" : "info");
       window.closeSettingsModal();
     };
 
@@ -1331,7 +1333,7 @@
       try {
         const provider = new GoogleAuthProvider();
         await signInWithPopup(auth, provider);
-        showToast("Google 登入成功，已開啟雲端同步！");
+        showToast("Google 登入成功！");
         window.closeSettingsModal();
       } catch (err) {
         showToast(`登入失敗：${err.message}`, "error");
@@ -2327,342 +2329,4 @@ ${comboContext}
       if (val) { selectedDate = val; editingLogId = null; renderMacroCards(); renderCreatineCard(); renderDailyLogsTable(); renderChatMessages(); }
     };
     window.shiftDate = (deltaDays) => {
-      const [y, m, d] = selectedDate.split("-").map(Number);
-      const dt = new Date(y, m - 1, d + deltaDays);
-      selectedDate = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
-      const picker = document.getElementById("date-picker");
-      if (picker) picker.value = selectedDate;
-      editingLogId = null;
-      renderMacroCards(); renderCreatineCard(); renderDailyLogsTable(); renderChatMessages();
-    };
-    window.goToToday = () => {
-      selectedDate = getTwTodayStr();
-      const picker = document.getElementById("date-picker");
-      if (picker) picker.value = selectedDate;
-      editingLogId = null;
-      renderMacroCards(); renderCreatineCard(); renderDailyLogsTable(); renderChatMessages();
-    };
-    window.toggleCreatineCheckin = async () => {
-      const cur = Boolean(dailyCheckins?.[selectedDate]?.creatine);
-      dailyCheckins[selectedDate] = { ...(dailyCheckins[selectedDate] || {}), creatine: !cur };
-      await saveCheckinsToStore();
-      showToast(!cur ? `${selectedDate} 肌酸已確認服用！` : "已取消今日肌酸勾選", !cur ? "success" : "info");
-    };
-
-    window.onInbodyFileSelected = async (event) => {
-      const file = event.target.files?.[0];
-      if (!file) return;
-      try {
-        const compressed = await compressImageFile(file, 1280, 0.82);
-        stagedInbodyBase64 = compressed.base64;
-        stagedInbodyMime = compressed.mimeType;
-        document.getElementById("inbody-preview-img").src = compressed.dataUrl;
-        document.getElementById("inbody-preview-wrap").classList.remove("hidden");
-      } catch (err) {
-        showToast(err.message, "error");
-      }
-    };
-
-    window.analyzeInbodyWithAI = async () => {
-      if (!stagedInbodyBase64) { showToast("請先選擇一張 InBody 報告照片", "info"); return; }
-      const btn = document.getElementById("btn-analyze-inbody");
-      const label = document.getElementById("btn-analyze-inbody-text");
-      const goalType = document.getElementById("prof-goal")?.value || "增肌";
-      const activity = document.getElementById("prof-activity")?.value || "";
-      if (btn) btn.disabled = true;
-      if (label) label.textContent = "AI 判讀中...";
-      try {
-        const prompt = `請讀取這張 InBody 報告照片的體重(weight)、骨骼肌重(smm)、體脂率(bfp)、基礎代謝率(bmr)，並依據目標「${goalType}」與活動量「${activity}」推算每日熱量與三大營養素目標。回傳嚴格 JSON：
-{"weight":0,"smm":0,"bfp":0,"bmr":0,"target_calories":0,"target_protein":0,"target_carbs":0,"target_fat":0,"ai_advice":"繁體中文60-100字配置理由"}`;
-        const res = await callGeminiAPI({
-          parts: [{ inlineData: { mimeType: stagedInbodyMime, data: stagedInbodyBase64 } }, { text: prompt }]
-        });
-        await saveProfileToStore({
-          goal_type: goalType, activity_level: activity,
-          weight: toNum(res.weight, userProfile.weight), smm: toNum(res.smm, userProfile.smm),
-          bfp: toNum(res.bfp, userProfile.bfp), bmr: Math.round(toNum(res.bmr, userProfile.bmr)),
-          target_calories: Math.round(toNum(res.target_calories, userProfile.target_calories)),
-          target_protein: Math.round(toNum(res.target_protein, userProfile.target_protein)),
-          target_carbs: Math.round(toNum(res.target_carbs, userProfile.target_carbs)),
-          target_fat: Math.round(toNum(res.target_fat, userProfile.target_fat)),
-          ai_advice: String(res.ai_advice || "")
-        });
-        showToast("InBody 分析完成，已更新每日營養目標！");
-      } catch (err) {
-        showToast(`InBody 分析失敗：${err.message}`, "error");
-      } finally {
-        if (btn) btn.disabled = false;
-        if (label) label.textContent = "AI 分析 InBody 並更新目標";
-      }
-    };
-
-    window.saveProfileManual = async () => {
-      await saveProfileToStore({
-        goal_type: document.getElementById("prof-goal")?.value || "增肌",
-        activity_level: document.getElementById("prof-activity")?.value || "",
-        weight: toNum(document.getElementById("prof-weight")?.value, 75),
-        smm: toNum(document.getElementById("prof-smm")?.value, 36.2),
-        bfp: toNum(document.getElementById("prof-bfp")?.value, 14.8),
-        bmr: Math.round(toNum(document.getElementById("prof-bmr")?.value, 1750)),
-        target_calories: Math.round(toNum(document.getElementById("prof-cal")?.value, 2750)),
-        target_protein: Math.round(toNum(document.getElementById("prof-pro")?.value, 160)),
-        target_carbs: Math.round(toNum(document.getElementById("prof-carb")?.value, 370)),
-        target_fat: Math.round(toNum(document.getElementById("prof-fat")?.value, 70))
-      });
-      showToast("已儲存身體數據與每日目標");
-    };
-
-    window.onNewFavMacroInput = () => {
-      if (window.favCalManuallyEdited) return;
-      const calEl = document.getElementById("new-fav-cal");
-      if (calEl) calEl.value = calcMacrosCalories(document.getElementById("new-fav-pro")?.value, document.getElementById("new-fav-carb")?.value, document.getElementById("new-fav-fat")?.value);
-    };
-
-    window.addFavoriteFood = async () => {
-      const nameEl = document.getElementById("new-fav-name");
-      const name = (nameEl?.value || "").trim();
-      if (!name) { showToast("請輸入食物名稱", "info"); return; }
-      const protein = round1(document.getElementById("new-fav-pro")?.value);
-      const carbs = round1(document.getElementById("new-fav-carb")?.value);
-      const fat = round1(document.getElementById("new-fav-fat")?.value);
-      const calEl = document.getElementById("new-fav-cal");
-      const calories = calEl?.value !== "" ? round1(calEl.value) : calcMacrosCalories(protein, carbs, fat);
-      await createFavoriteFood({ name, portion: (document.getElementById("new-fav-portion")?.value || "1份").trim(), calories, protein, carbs, fat });
-      ["new-fav-name", "new-fav-pro", "new-fav-carb", "new-fav-fat", "new-fav-cal"].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
-      document.getElementById("new-fav-portion").value = "1份";
-      window.favCalManuallyEdited = false;
-      showToast(`已新增最愛食物：${name}`);
-    };
-
-    window.deleteFavoriteFood = async (id) => { delete comboBuilderSelection[id]; await removeFavoriteFood(id); showToast("已刪除最愛食物", "info"); };
-    window.toggleComboBuilderItem = (foodId, checked) => { if (checked) comboBuilderSelection[foodId] = 1; else delete comboBuilderSelection[foodId]; renderComboBuilderItems(); };
-    window.updateComboBuilderMult = (foodId, val) => { comboBuilderSelection[foodId] = Math.max(0.1, toNum(val, 1)); updateComboBuilderPreview(); };
-
-    window.saveFavoriteCombo = async () => {
-      const nameEl = document.getElementById("new-combo-name");
-      const name = (nameEl?.value || "").trim();
-      const items = Object.entries(comboBuilderSelection).map(([fid, mult]) => {
-        const f = favoriteFoods.find((x) => x.id === fid);
-        if (!f) return null;
-        const m = toNum(mult, 1);
-        return { foodId: f.id, name: f.name, portion: f.portion || "1份", multiplier: m, calories: round1(f.calories * m), protein: round1(f.protein * m), carbs: round1(f.carbs * m), fat: round1(f.fat * m) };
-      }).filter(Boolean);
-      if (!name) { showToast("請輸入組合餐名稱", "info"); return; }
-      if (!items.length) { showToast("請至少勾選一項常吃食物", "info"); return; }
-      await createFavoriteCombo({
-        name, items,
-        calories: round1(items.reduce((s, x) => s + x.calories, 0)),
-        protein: round1(items.reduce((s, x) => s + x.protein, 0)),
-        carbs: round1(items.reduce((s, x) => s + x.carbs, 0)),
-        fat: round1(items.reduce((s, x) => s + x.fat, 0))
-      });
-      if (nameEl) nameEl.value = "";
-      comboBuilderSelection = {};
-      renderComboBuilderItems();
-      showToast(`已建立組合餐：${name}`);
-    };
-
-    window.deleteFavoriteCombo = async (id) => { await removeFavoriteCombo(id); showToast("已刪除組合餐", "info"); };
-
-    window.openManualModal = () => {
-      window.manualCalEdited = false;
-      ["manual-name", "manual-pro", "manual-carb", "manual-fat", "manual-cal"].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
-      const modal = document.getElementById("manual-modal");
-      modal?.classList.remove("hidden"); modal?.classList.add("flex");
-      document.getElementById("manual-name")?.focus();
-    };
-    window.closeManualModal = () => { const m = document.getElementById("manual-modal"); m?.classList.add("hidden"); m?.classList.remove("flex"); };
-    window.onManualMacroInput = () => {
-      if (window.manualCalEdited) return;
-      const calEl = document.getElementById("manual-cal");
-      if (calEl) calEl.value = calcMacrosCalories(document.getElementById("manual-pro")?.value, document.getElementById("manual-carb")?.value, document.getElementById("manual-fat")?.value);
-    };
-    window.addManualMeal = async () => {
-      const name = (document.getElementById("manual-name")?.value || "").trim() || "手動紀錄餐點";
-      const protein = round1(document.getElementById("manual-pro")?.value);
-      const carbs = round1(document.getElementById("manual-carb")?.value);
-      const fat = round1(document.getElementById("manual-fat")?.value);
-      const calInput = document.getElementById("manual-cal")?.value;
-      const calories = calInput !== "" ? round1(calInput) : calcMacrosCalories(protein, carbs, fat);
-      await createDailyLog({ date: selectedDate, timestamp: getTwTimeStr(), meal_name: name, calories, protein, carbs, fat });
-      window.closeManualModal();
-      showToast(`已新增餐點：${name}`);
-    };
-
-    // ==========================================
-    // 12. AI 餐點推薦 Modal
-    // ==========================================
-    window.openRecommenderModal = () => {
-      const totals = getDayTotals(selectedDate);
-      const items = [
-        { label: "剩餘熱量", val: `${Math.round(toNum(userProfile.target_calories, 2750) - totals.calories)} kcal`, color: "text-[#f97316]" },
-        { label: "剩餘蛋白質", val: `${round1(toNum(userProfile.target_protein, 160) - totals.protein)} g`, color: "text-[#2563eb]" },
-        { label: "剩餘碳水", val: `${round1(toNum(userProfile.target_carbs, 370) - totals.carbs)} g`, color: "text-[#0d9488]" },
-        { label: "剩餘脂肪", val: `${round1(toNum(userProfile.target_fat, 70) - totals.fat)} g`, color: "text-[#ca8a04] dark:text-[#eab308]" }
-      ];
-      const bar = document.getElementById("rec-remaining-bar");
-      if (bar) bar.innerHTML = items.map((i) => `<div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2"><div class="text-[10px] font-semibold text-slate-400">${i.label}</div><div class="text-sm font-extrabold ${i.color}">${i.val}</div></div>`).join("");
-      const m = document.getElementById("recommender-modal");
-      m?.classList.remove("hidden"); m?.classList.add("flex");
-    };
-    window.closeRecommenderModal = () => { const m = document.getElementById("recommender-modal"); m?.classList.add("hidden"); m?.classList.remove("flex"); };
-    window.selectRecScenario = (btn) => {
-      selectedRecScenario = btn.dataset.scenario || "超商搭配 (7-11/全家)";
-      document.querySelectorAll(".rec-chip").forEach((el) => {
-        const active = el === btn;
-        el.className = `rec-chip px-3 py-1.5 rounded-xl text-xs font-bold border transition active:scale-95 ${active ? "bg-indigo-600 text-white border-indigo-600 shadow-sm" : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-indigo-400"}`;
-      });
-    };
-
-    window.generateMealRecommendations = async () => {
-      const btn = document.getElementById("btn-generate-recs");
-      const area = document.getElementById("rec-results-area");
-      const pref = (document.getElementById("rec-preference-input")?.value || "").trim();
-      const totals = getDayTotals(selectedDate);
-      const remCal = Math.round(toNum(userProfile.target_calories, 2750) - totals.calories);
-      const remPro = round1(toNum(userProfile.target_protein, 160) - totals.protein);
-      const remCarb = round1(toNum(userProfile.target_carbs, 370) - totals.carbs);
-      const remFat = round1(toNum(userProfile.target_fat, 70) - totals.fat);
-
-      if (btn) btn.disabled = true;
-      if (area) area.innerHTML = `<div class="rounded-2xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/60 dark:bg-indigo-950/30 p-6 text-center text-xs font-bold text-indigo-700 dark:text-indigo-300">✨ AI 正在為你配對 3 個台灣實際餐點方案...</div>`;
-
-      try {
-        const favSummary = favoriteFoods.map((f) => `${f.name}(${f.calories}kcal/P${f.protein})`).join("、");
-        const prompt = `使用者目標：${userProfile.goal_type}。今日剩餘額度：熱量 ${remCal} kcal、蛋白質 ${remPro}g、碳水 ${remCarb}g、脂肪 ${remFat}g。用餐情境：${selectedRecScenario}。額外偏好：${pref || "無"}。常用食物庫：${favSummary || "無"}。
-請提供 3 個在台灣容易買到或準備的精準餐點組合方案，回傳嚴格 JSON：
-{"options":[{"meal_name":"方案餐點名稱","reason":"簡短推薦理由（30字內）","calories":0,"protein":0,"carbs":0,"fat":0}]}`;
-        const res = await callGeminiAPI({ parts: [{ text: prompt }] });
-        lastRecommendations = Array.isArray(res.options) ? res.options : [];
-        if (!lastRecommendations.length) throw new Error("未取得推薦方案");
-        if (area) {
-          area.innerHTML = lastRecommendations.map((opt, idx) => `
-            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div class="space-y-1 min-w-0">
-                <div class="text-sm font-extrabold text-slate-900 dark:text-white">${escapeHtml(opt.meal_name)}</div>
-                <p class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(opt.reason || "")}</p>
-                <div class="flex flex-wrap gap-2 text-[11px] font-bold pt-0.5">
-                  <span class="text-[#f97316]">🔥 ${Math.round(toNum(opt.calories))} kcal</span>
-                  <span class="text-[#2563eb]">P ${round1(opt.protein)}g</span>
-                  <span class="text-[#0d9488]">C ${round1(opt.carbs)}g</span>
-                  <span class="text-[#ca8a04] dark:text-[#eab308]">F ${round1(opt.fat)}g</span>
-                </div>
-              </div>
-              <button onclick="logRecommendedMeal(${idx})" class="shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm active:scale-95 transition">➕ 直接記錄這餐</button>
-            </div>
-          `).join("");
-        }
-      } catch (err) {
-        if (area) area.innerHTML = `<div class="rounded-2xl border border-red-200 bg-red-50 dark:bg-red-950/30 p-4 text-xs text-red-600 dark:text-red-300 font-semibold">⚠️ 推薦失敗：${escapeHtml(err.message)}</div>`;
-      } finally {
-        if (btn) btn.disabled = false;
-      }
-    };
-
-    window.logRecommendedMeal = async (idx) => {
-      const opt = lastRecommendations[idx];
-      if (!opt) return;
-      await createDailyLog({
-        date: selectedDate, timestamp: getTwTimeStr(),
-        meal_name: opt.meal_name || "AI 推薦餐點",
-        calories: round1(opt.calories), protein: round1(opt.protein), carbs: round1(opt.carbs), fat: round1(opt.fat)
-      });
-      window.closeRecommenderModal();
-      showToast(`已記錄推薦餐點：${opt.meal_name}`);
-    };
-
-    // ==========================================
-    // 13. 區塊 D：完整資料備份與還原
-    // ==========================================
-    window.copyFullBackupJson = async () => {
-      try {
-        const sortedDailyLogs = [...dailyLogs]
-          .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")) || String(a.timestamp || "").localeCompare(String(b.timestamp || "")))
-          .map(({ id, ...rest }) => ({
-            date: rest.date || getTwTodayStr(), timestamp: rest.timestamp || "12:00:00",
-            meal_name: rest.meal_name || "未命名餐點",
-            calories: round1(rest.calories), protein: round1(rest.protein), carbs: round1(rest.carbs), fat: round1(rest.fat)
-          }));
-        const jsonStr = JSON.stringify({
-          version: CURRENT_SEED_VERSION,
-          exported_at: `${getTwTodayStr()} ${getTwTimeStr()}`,
-          user_profile: userProfile,
-          favorite_foods: favoriteFoods.map(({ id, ...rest }) => rest),
-          favorite_combos: favoriteCombos.map(({ id, ...rest }) => rest),
-          daily_logs: sortedDailyLogs,
-          daily_checkins: dailyCheckins,
-          usage_stats: usageStats
-        }, null, 2);
-
-        if (navigator.clipboard?.writeText) {
-          await navigator.clipboard.writeText(jsonStr);
-        } else {
-          const tempArea = document.createElement("textarea");
-          tempArea.value = jsonStr;
-          document.body.appendChild(tempArea);
-          tempArea.select();
-          document.execCommand("copy");
-          document.body.removeChild(tempArea);
-        }
-        showToast(`已複製完整備份（含 ${sortedDailyLogs.length} 筆飲食紀錄、${favoriteFoods.length} 項常用食物）`);
-      } catch (err) {
-        showToast(`備份匯出失敗：${err.message}`, "error");
-      }
-    };
-
-    window.restoreFullBackupJson = async () => {
-      const box = document.getElementById("backup-json-input");
-      const raw = (box?.value || "").trim();
-      if (!raw) { showToast("請先貼上備份 JSON 字串", "info"); return; }
-      const btn = document.getElementById("btn-restore-backup");
-      if (btn) btn.disabled = true;
-      try {
-        const data = JSON.parse(raw);
-        if (!data || typeof data !== "object") throw new Error("JSON 格式不正確");
-        if (data.user_profile) await saveProfileToStore({ ...DEFAULT_PROFILE, ...data.user_profile, seed_version: CURRENT_SEED_VERSION });
-        if (data.daily_checkins && typeof data.daily_checkins === "object") { dailyCheckins = data.daily_checkins; await saveCheckinsToStore(); }
-        if (data.usage_stats && typeof data.usage_stats === "object") {
-          usageStats = data.usage_stats;
-          if (useCloud && currentUser) await setDoc(doc(db, "users", currentUser.uid, "settings", "usage_stats"), usageStats);
-        }
-        if (useCloud && currentUser) {
-          const basePath = ["users", currentUser.uid];
-          const replaceCollection = async (colName, items) => {
-            if (!Array.isArray(items)) return;
-            const colRef = collection(db, ...basePath, colName);
-            const snap = await getDocs(colRef);
-            for (const d of snap.docs) await deleteDoc(d.ref);
-            for (const item of items) { const { id, ...clean } = item; await addDoc(colRef, clean); }
-          };
-          await replaceCollection("favorite_foods", data.favorite_foods);
-          await replaceCollection("favorite_combos", data.favorite_combos);
-          await replaceCollection("daily_logs", data.daily_logs);
-        } else {
-          if (Array.isArray(data.favorite_foods)) favoriteFoods = data.favorite_foods.map((f, i) => ({ id: `local_fav_r_${i}_${Date.now()}`, ...f }));
-          if (Array.isArray(data.favorite_combos)) favoriteCombos = data.favorite_combos.map((c, i) => ({ id: `local_combo_r_${i}_${Date.now()}`, ...c }));
-          if (Array.isArray(data.daily_logs)) dailyLogs = data.daily_logs.map((l, i) => ({ id: `local_log_r_${i}_${Date.now()}`, ...l }));
-          saveLocalState();
-          renderAll();
-        }
-        if (box) box.value = "";
-        showToast("已完整還原所有備份資料！");
-      } catch (err) {
-        showToast(`還原失敗：${err.message}`, "error");
-      } finally {
-        if (btn) btn.disabled = false;
-      }
-    };
-
-    // ==========================================
-    // 14. 啟動初始化
-    // ==========================================
-    function bootstrap() {
-      const picker = document.getElementById("date-picker");
-      if (picker) picker.value = selectedDate;
-      bindCoverFlowEvents();
-      initFirebase();
-    }
-    bootstrap();
-  </script>
-</body>
-</html>
+      const [y, m, d] = selectedDate.split("-
