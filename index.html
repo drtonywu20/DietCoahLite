@@ -4,36 +4,29 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>🥗 AI 個人飲食控制與營養追蹤</title>
-  <!-- iOS / 手機加入主畫面 App 化設定 -->
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="飲食儀表板" />
   <meta name="theme-color" content="#10b981" />
 
-  <!-- Google Fonts: Inter & Noto Sans TC -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
-          fontFamily: {
-            sans: ['Inter', 'Noto Sans TC', 'system-ui', '-apple-system', 'sans-serif'],
-          },
-        },
-      },
+          fontFamily: { sans: ['Inter', 'Noto Sans TC', 'system-ui', '-apple-system', 'sans-serif'] }
+        }
+      }
     };
   </script>
-  <!-- Chart.js CDN -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
-    body {
-      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
-    }
+    body { font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
@@ -45,73 +38,47 @@
     .dot-1 { animation: pulseDot 1.2s infinite ease-in-out 0s; }
     .dot-2 { animation: pulseDot 1.2s infinite ease-in-out 0.2s; }
     .dot-3 { animation: pulseDot 1.2s infinite ease-in-out 0.4s; }
-    .chat-expand-wrap {
-      transition: max-height 0.32s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease;
-    }
+    .chat-expand-wrap { transition: max-height 0.32s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .coverflow-viewport { perspective: 900px; }
-    .coverflow-track {
-      scroll-snap-type: x mandatory;
-      -webkit-overflow-scrolling: touch;
-      scroll-behavior: smooth;
-    }
-    .coverflow-track.is-dragging {
-      scroll-snap-type: none;
-      scroll-behavior: auto;
-      cursor: grabbing;
-    }
-    .coverflow-card {
-      scroll-snap-align: center;
-      transform-style: preserve-3d;
-      will-change: transform, opacity;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
-    }
+    .coverflow-track { scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scroll-behavior: smooth; }
+    .coverflow-track.is-dragging { scroll-snap-type: none; scroll-behavior: auto; cursor: grabbing; }
+    .coverflow-card { scroll-snap-align: center; transform-style: preserve-3d; will-change: transform, opacity; transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease; }
     @keyframes quickLogPulse {
       0% { transform: scale(1.04) rotateY(0deg); }
       45% { transform: scale(0.95) rotateY(0deg); }
       100% { transform: scale(1.04) rotateY(0deg); }
     }
-    .coverflow-pulse {
-      animation: quickLogPulse 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
+    .coverflow-pulse { animation: quickLogPulse 0.28s cubic-bezier(0.34, 1.56, 0.64, 1); }
   </style>
 </head>
 <body class="bg-[#f8fafc] text-[#0f172a] dark:bg-slate-950 dark:text-slate-100 antialiased min-h-screen transition-colors duration-200 selection:bg-emerald-500/20">
 
-  <!-- 手機版側邊欄背景遮罩 -->
   <div id="sidebar-backdrop" onclick="closeMobileSidebar()" class="fixed inset-0 z-40 hidden bg-slate-900/40 backdrop-blur-sm lg:hidden transition-opacity"></div>
 
   <div class="flex min-h-screen w-full">
 
-    <!-- ==================== 左側可收合側邊欄 ==================== -->
+    <!-- 左側可收合側邊欄 -->
     <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-50 w-80 sm:w-[340px] bg-white dark:bg-slate-900 border-r border-[#e2e8f0] dark:border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen transition-all duration-300 ease-out shrink-0 shadow-2xl lg:shadow-none overflow-hidden">
       <div class="px-4 py-3.5 border-b border-[#e2e8f0] dark:border-slate-800 flex items-center justify-between shrink-0">
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-lg shadow-sm shrink-0">
-            🥗
-          </div>
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-lg shadow-sm shrink-0">🥗</div>
           <div class="min-w-0">
-            <h2 class="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight truncate">
-              個人設定與食物庫
-            </h2>
+            <h2 class="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight truncate">個人設定與食物庫</h2>
             <div class="flex items-center gap-1.5 mt-0.5">
               <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
               <span id="sync-status-text" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">初始化中...</span>
             </div>
           </div>
         </div>
-        <button onclick="toggleDesktopSidebar()" title="收合側邊欄" class="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition active:scale-95">
-          ◀
-        </button>
-        <button onclick="closeMobileSidebar()" aria-label="關閉側邊欄" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-          ✕
-        </button>
+        <button onclick="toggleDesktopSidebar()" title="收合側邊欄" class="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition active:scale-95">◀</button>
+        <button onclick="closeMobileSidebar()" aria-label="關閉側邊欄" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">✕</button>
       </div>
 
       <div id="sidebar-scroll-area" class="flex-1 overflow-y-auto p-3.5 space-y-3.5">
 
-        <!-- 區塊 A：體態目標與 InBody 動態分析 -->
+        <!-- 區塊 A：體態目標與 InBody -->
         <details id="sec-inbody" class="group rounded-2xl border border-[#e2e8f0] dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 overflow-hidden">
           <summary class="cursor-pointer select-none px-3.5 py-3 text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center justify-between hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition">
             <span class="flex items-center gap-1.5"><span>📊</span><span>區塊 A：體態目標與 InBody</span></span>
@@ -121,7 +88,7 @@
             <div class="space-y-2">
               <div>
                 <label for="prof-goal" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">目前階段目標</label>
-                <select id="prof-goal" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none">
+                <select id="prof-goal" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:border-emerald-500 focus:outline-none">
                   <option value="減脂">減脂</option>
                   <option value="增肌">增肌</option>
                   <option value="維持體態">維持體態</option>
@@ -129,7 +96,7 @@
               </div>
               <div>
                 <label for="prof-activity" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">日常活動量描述</label>
-                <input type="text" id="prof-activity" placeholder="例如：每週重訓 2-3 次 + 有氧 1 次" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-800 dark:text-slate-100 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none" />
+                <input type="text" id="prof-activity" placeholder="例如：每週重訓 2-3 次 + 有氧 1 次" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-800 dark:text-slate-100 focus:border-emerald-500 focus:outline-none" />
               </div>
             </div>
 
@@ -152,54 +119,28 @@
             <div>
               <div class="text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1.5">最新身體數據</div>
               <div class="grid grid-cols-2 gap-2">
-                <div>
-                  <label class="block text-[10px] text-slate-500 dark:text-slate-400 mb-0.5">體重 (kg)</label>
-                  <input type="number" step="0.1" id="prof-weight" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold focus:border-emerald-500 focus:outline-none" />
-                </div>
-                <div>
-                  <label class="block text-[10px] text-slate-500 dark:text-slate-400 mb-0.5">骨骼肌 SMM (kg)</label>
-                  <input type="number" step="0.1" id="prof-smm" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold focus:border-emerald-500 focus:outline-none" />
-                </div>
-                <div>
-                  <label class="block text-[10px] text-slate-500 dark:text-slate-400 mb-0.5">體脂率 BFP (%)</label>
-                  <input type="number" step="0.1" id="prof-bfp" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold focus:border-emerald-500 focus:outline-none" />
-                </div>
-                <div>
-                  <label class="block text-[10px] text-slate-500 dark:text-slate-400 mb-0.5">BMR (kcal)</label>
-                  <input type="number" step="10" id="prof-bmr" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold focus:border-emerald-500 focus:outline-none" />
-                </div>
+                <div><label class="block text-[10px] text-slate-500 dark:text-slate-400 mb-0.5">體重 (kg)</label><input type="number" step="0.1" id="prof-weight" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold focus:border-emerald-500 focus:outline-none" /></div>
+                <div><label class="block text-[10px] text-slate-500 dark:text-slate-400 mb-0.5">骨骼肌 SMM (kg)</label><input type="number" step="0.1" id="prof-smm" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold focus:border-emerald-500 focus:outline-none" /></div>
+                <div><label class="block text-[10px] text-slate-500 dark:text-slate-400 mb-0.5">體脂率 BFP (%)</label><input type="number" step="0.1" id="prof-bfp" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold focus:border-emerald-500 focus:outline-none" /></div>
+                <div><label class="block text-[10px] text-slate-500 dark:text-slate-400 mb-0.5">BMR (kcal)</label><input type="number" step="10" id="prof-bmr" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold focus:border-emerald-500 focus:outline-none" /></div>
               </div>
             </div>
 
             <div>
               <div class="text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1.5">每日營養素目標</div>
               <div class="grid grid-cols-2 gap-2">
-                <div>
-                  <label class="block text-[10px] text-[#f97316] font-semibold mb-0.5">熱量 (kcal)</label>
-                  <input type="number" step="10" id="prof-cal" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold focus:border-orange-500 focus:outline-none" />
-                </div>
-                <div>
-                  <label class="block text-[10px] text-[#2563eb] font-semibold mb-0.5">蛋白質 (g)</label>
-                  <input type="number" step="1" id="prof-pro" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold focus:border-blue-500 focus:outline-none" />
-                </div>
-                <div>
-                  <label class="block text-[10px] text-[#0d9488] font-semibold mb-0.5">碳水 (g)</label>
-                  <input type="number" step="1" id="prof-carb" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold focus:border-teal-500 focus:outline-none" />
-                </div>
-                <div>
-                  <label class="block text-[10px] text-[#ca8a04] dark:text-[#eab308] font-semibold mb-0.5">脂肪 (g)</label>
-                  <input type="number" step="1" id="prof-fat" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold focus:border-amber-500 focus:outline-none" />
-                </div>
+                <div><label class="block text-[10px] text-[#f97316] font-semibold mb-0.5">熱量 (kcal)</label><input type="number" step="10" id="prof-cal" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold focus:border-orange-500 focus:outline-none" /></div>
+                <div><label class="block text-[10px] text-[#2563eb] font-semibold mb-0.5">蛋白質 (g)</label><input type="number" step="1" id="prof-pro" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold focus:border-blue-500 focus:outline-none" /></div>
+                <div><label class="block text-[10px] text-[#0d9488] font-semibold mb-0.5">碳水 (g)</label><input type="number" step="1" id="prof-carb" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold focus:border-teal-500 focus:outline-none" /></div>
+                <div><label class="block text-[10px] text-[#ca8a04] dark:text-[#eab308] font-semibold mb-0.5">脂肪 (g)</label><input type="number" step="1" id="prof-fat" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold focus:border-amber-500 focus:outline-none" /></div>
               </div>
             </div>
 
-            <button onclick="saveProfileManual()" class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs font-semibold active:scale-[0.98] transition">
-              💾 儲存身體數據與目標
-            </button>
+            <button onclick="saveProfileManual()" class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs font-semibold active:scale-[0.98] transition">💾 儲存身體數據與目標</button>
           </div>
         </details>
 
-        <!-- 區塊 B：我的最愛食物庫管理 -->
+        <!-- 區塊 B：我的最愛食物庫 -->
         <details id="sec-favorites" open class="group rounded-2xl border border-[#e2e8f0] dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 overflow-hidden">
           <summary class="cursor-pointer select-none px-3.5 py-3 text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center justify-between hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition">
             <span class="flex items-center gap-1.5">
@@ -212,36 +153,20 @@
             <div class="space-y-2">
               <div class="text-[11px] font-bold text-slate-600 dark:text-slate-300">➕ 新增常吃食物</div>
               <div class="grid grid-cols-3 gap-2">
-                <div class="col-span-2">
-                  <input type="text" id="new-fav-name" placeholder="食物名稱 (如：雞胸肉)" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs focus:border-emerald-500 focus:outline-none" />
-                </div>
-                <div>
-                  <input type="text" id="new-fav-portion" value="1份" placeholder="份量" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs focus:border-emerald-500 focus:outline-none" />
-                </div>
+                <div class="col-span-2"><input type="text" id="new-fav-name" placeholder="食物名稱 (如：雞胸肉)" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs focus:border-emerald-500 focus:outline-none" /></div>
+                <div><input type="text" id="new-fav-portion" value="1份" placeholder="份量" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs focus:border-emerald-500 focus:outline-none" /></div>
               </div>
               <div class="grid grid-cols-3 gap-2">
-                <div>
-                  <label class="block text-[10px] text-[#2563eb] font-semibold mb-0.5">蛋白 (g)</label>
-                  <input type="number" id="new-fav-pro" min="0" step="0.1" placeholder="0" oninput="onNewFavMacroInput()" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs font-semibold focus:border-blue-500 focus:outline-none" />
-                </div>
-                <div>
-                  <label class="block text-[10px] text-[#0d9488] font-semibold mb-0.5">碳水 (g)</label>
-                  <input type="number" id="new-fav-carb" min="0" step="0.1" placeholder="0" oninput="onNewFavMacroInput()" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs font-semibold focus:border-teal-500 focus:outline-none" />
-                </div>
-                <div>
-                  <label class="block text-[10px] text-[#ca8a04] dark:text-[#eab308] font-semibold mb-0.5">脂肪 (g)</label>
-                  <input type="number" id="new-fav-fat" min="0" step="0.1" placeholder="0" oninput="onNewFavMacroInput()" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs font-semibold focus:border-amber-500 focus:outline-none" />
-                </div>
+                <div><label class="block text-[10px] text-[#2563eb] font-semibold mb-0.5">蛋白 (g)</label><input type="number" id="new-fav-pro" min="0" step="0.1" placeholder="0" oninput="onNewFavMacroInput()" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs font-semibold focus:border-blue-500 focus:outline-none" /></div>
+                <div><label class="block text-[10px] text-[#0d9488] font-semibold mb-0.5">碳水 (g)</label><input type="number" id="new-fav-carb" min="0" step="0.1" placeholder="0" oninput="onNewFavMacroInput()" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs font-semibold focus:border-teal-500 focus:outline-none" /></div>
+                <div><label class="block text-[10px] text-[#ca8a04] dark:text-[#eab308] font-semibold mb-0.5">脂肪 (g)</label><input type="number" id="new-fav-fat" min="0" step="0.1" placeholder="0" oninput="onNewFavMacroInput()" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs font-semibold focus:border-amber-500 focus:outline-none" /></div>
               </div>
               <div class="flex items-center justify-between gap-2 rounded-lg bg-orange-50 dark:bg-orange-500/10 border border-orange-200/80 dark:border-orange-500/20 px-2.5 py-1.5">
                 <label for="new-fav-cal" class="text-[11px] font-semibold text-orange-700 dark:text-orange-400 whitespace-nowrap">🔥 熱量 (kcal)</label>
                 <input type="number" id="new-fav-cal" min="0" step="0.5" placeholder="自動計算" oninput="favCalManuallyEdited = true" class="w-24 rounded-md border border-orange-200 dark:border-orange-500/30 bg-white dark:bg-slate-900 px-2 py-1 text-xs font-bold text-right text-orange-600 dark:text-orange-400 focus:outline-none" />
               </div>
-              <button onclick="addFavoriteFood()" class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white text-xs font-bold shadow-sm active:scale-[0.98] transition">
-                ➕ 新增至我的最愛
-              </button>
+              <button onclick="addFavoriteFood()" class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white text-xs font-bold shadow-sm active:scale-[0.98] transition">➕ 新增至我的最愛</button>
             </div>
-
             <div class="pt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-1.5">
               <div class="text-[11px] font-bold text-slate-600 dark:text-slate-300">已儲存的最愛食物</div>
               <div id="sidebar-fav-list" class="space-y-1.5 max-h-56 overflow-y-auto pr-0.5"></div>
@@ -249,7 +174,7 @@
           </div>
         </details>
 
-        <!-- 區塊 C：常吃組合餐管理 -->
+        <!-- 區塊 C：常吃組合餐 -->
         <details id="sec-combos" open class="group rounded-2xl border border-[#e2e8f0] dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 overflow-hidden">
           <summary class="cursor-pointer select-none px-3.5 py-3 text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center justify-between hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition">
             <span class="flex items-center gap-1.5">
@@ -261,19 +186,14 @@
           <div class="p-3.5 pt-2 space-y-3 border-t border-slate-200/70 dark:border-slate-800/80">
             <div class="space-y-2.5">
               <div class="text-[11px] font-bold text-slate-600 dark:text-slate-300">🧱 自由拼裝常吃食物成一鍵套餐</div>
-              <input type="text" id="new-combo-name" placeholder="組合名稱（如：訓後特調、早餐標配）" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs font-semibold focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 focus:outline-none" />
+              <input type="text" id="new-combo-name" placeholder="組合名稱（如：訓後特調、早餐標配）" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs font-semibold focus:border-violet-500 focus:outline-none" />
               <div class="space-y-1.5">
                 <div class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">點選要加入的食物模組並設定倍率：</div>
                 <div id="combo-builder-items" class="space-y-1.5 max-h-48 overflow-y-auto pr-0.5"></div>
               </div>
-              <div id="combo-builder-preview" class="rounded-xl bg-violet-50 dark:bg-violet-950/30 border border-violet-200/80 dark:border-violet-800/60 px-3 py-2 text-[11px] text-violet-900 dark:text-violet-200">
-                尚未選擇食物模組
-              </div>
-              <button onclick="saveFavoriteCombo()" class="w-full py-2 px-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold shadow-sm active:scale-[0.98] transition">
-                🧩 儲存為一鍵組合餐按鈕
-              </button>
+              <div id="combo-builder-preview" class="rounded-xl bg-violet-50 dark:bg-violet-950/30 border border-violet-200/80 dark:border-violet-800/60 px-3 py-2 text-[11px] text-violet-900 dark:text-violet-200">尚未選擇食物模組</div>
+              <button onclick="saveFavoriteCombo()" class="w-full py-2 px-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold shadow-sm active:scale-[0.98] transition">🧩 儲存為一鍵組合餐按鈕</button>
             </div>
-
             <div class="pt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-1.5">
               <div class="text-[11px] font-bold text-slate-600 dark:text-slate-300">已建立的組合餐</div>
               <div id="sidebar-combo-list" class="space-y-1.5 max-h-52 overflow-y-auto pr-0.5"></div>
@@ -288,29 +208,20 @@
             <span class="text-[10px] text-slate-400 group-open:rotate-180 transition-transform">▼</span>
           </summary>
           <div class="p-3.5 pt-2 space-y-3 border-t border-slate-200/70 dark:border-slate-800/80">
-            <p class="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-              隨時可匯出完整 JSON 備份，或貼上先前備份的 JSON 一鍵還原並同步至 Firestore。
-            </p>
-            <div id="backup-stats-summary" class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-2 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-              目前備份包含：0 筆飲食紀錄 ｜ 0 項常用食物 ｜ 0 組組合餐
-            </div>
-            <button onclick="copyFullBackupJson()" class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white text-xs font-bold shadow-sm active:scale-[0.98] transition">
-              📤 一鍵複製完整備份 JSON
-            </button>
+            <p class="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">隨時可匯出完整 JSON 備份，或貼上先前備份的 JSON 一鍵還原並同步至 Firestore。</p>
+            <div id="backup-stats-summary" class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-2 text-[11px] font-semibold text-slate-600 dark:text-slate-300">目前備份包含：0 筆飲食紀錄 ｜ 0 項常用食物 ｜ 0 組組合餐</div>
+            <button onclick="copyFullBackupJson()" class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white text-xs font-bold shadow-sm active:scale-[0.98] transition">📤 一鍵複製完整備份 JSON</button>
             <div class="pt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-2">
               <label for="backup-json-input" class="block text-[11px] font-bold text-slate-600 dark:text-slate-300">貼上備份 JSON 還原資料</label>
-              <textarea id="backup-json-input" rows="4" placeholder='貼上先前複製的 {"version":...} 完整 JSON 字串' class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-[11px] font-mono text-slate-700 dark:text-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none resize-y"></textarea>
-              <button id="btn-restore-backup" onclick="restoreFullBackupJson()" class="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-sm active:scale-[0.98] transition">
-                📥 貼上 JSON 還原資料
-              </button>
+              <textarea id="backup-json-input" rows="4" placeholder='貼上先前複製的 {"version":...} 完整 JSON 字串' class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-[11px] font-mono text-slate-700 dark:text-slate-200 focus:border-indigo-500 focus:outline-none resize-y"></textarea>
+              <button id="btn-restore-backup" onclick="restoreFullBackupJson()" class="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-sm active:scale-[0.98] transition">📥 貼上 JSON 還原資料</button>
             </div>
           </div>
         </details>
-
       </div>
     </aside>
 
-    <!-- ==================== 主畫面區域 ==================== -->
+    <!-- 主畫面區域 -->
     <div class="flex-1 flex flex-col min-w-0">
 
       <!-- 頂部導覽列 -->
@@ -318,25 +229,16 @@
         <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-col gap-3">
           <div class="flex flex-wrap items-center justify-between gap-2.5">
             <div class="flex items-center gap-2.5 min-w-0">
-              <button onclick="openMobileSidebar()" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition shrink-0" aria-label="開啟側邊欄">
-                ☰
-              </button>
-              <button id="btn-expand-desktop-sidebar" onclick="toggleDesktopSidebar()" title="展開設定側邊欄" class="hidden items-center justify-center w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition shrink-0">
-                ☰
-              </button>
+              <button onclick="openMobileSidebar()" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition shrink-0" aria-label="開啟側邊欄">☰</button>
+              <button id="btn-expand-desktop-sidebar" onclick="toggleDesktopSidebar()" title="展開設定側邊欄" class="hidden items-center justify-center w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition shrink-0">☰</button>
               <div class="min-w-0">
-                <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-[#0f172a] dark:text-white leading-tight truncate">
-                  🥗 每日營養進度儀表板
-                </h1>
-                <p id="header-goal-summary" class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                  目標：增肌 ｜ 台灣時間 (UTC+8)
-                </p>
+                <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-[#0f172a] dark:text-white leading-tight truncate">🥗 每日營養進度儀表板</h1>
+                <p id="header-goal-summary" class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">目標：增肌 ｜ 台灣時間 (UTC+8)</p>
               </div>
             </div>
 
-            <!-- 右側功能列 -->
             <div class="flex flex-wrap items-center gap-2">
-              <button onclick="openRecommenderModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-xs sm:text-sm font-bold shadow-sm shadow-indigo-500/20 active:scale-95 transition">
+              <button onclick="openRecommenderModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-xs sm:text-sm font-bold shadow-sm active:scale-95 transition">
                 <span>🤖</span><span class="hidden sm:inline">剩餘額度該吃什麼？</span><span class="sm:hidden">AI 推薦</span>
               </button>
 
@@ -359,37 +261,30 @@
         </div>
       </header>
 
-      <!-- 主內容容器 -->
       <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
 
-        <!-- 1. 四張視覺化營養素進度卡片 -->
+        <!-- 1. 四張營養素卡片 + 肌酸目標 -->
         <section aria-label="每日營養進度">
           <div id="macro-cards-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
           <div id="creatine-goal-card" class="mt-3 sm:mt-4"></div>
         </section>
 
-        <!-- 2. 精簡收合式 AI 飲食分析聊天室 -->
+        <!-- 2. AI 飲食分析聊天室 -->
         <section id="ai-chat-card" class="bg-white dark:bg-slate-900 rounded-2xl border border-[#e2e8f0] dark:border-slate-800 shadow-sm overflow-hidden transition-all duration-300">
           <div class="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-900/80">
             <div class="flex items-center gap-2 min-w-0">
               <span class="text-base">📸</span>
               <h2 class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white truncate">AI 飲食分析聊天室</h2>
-              <span id="chat-idle-hint" class="hidden sm:inline text-[11px] text-slate-400 dark:text-slate-500 truncate">
-                — 拍照、Ctrl+V 貼圖或打字記餐，自動對照最愛食物與組合餐
-              </span>
+              <span id="chat-idle-hint" class="hidden sm:inline text-[11px] text-slate-400 dark:text-slate-500 truncate">— 拍照、Ctrl+V 貼圖或打字記餐，自動對照最愛食物與組合餐</span>
             </div>
-            <button id="btn-reset-chat" onclick="resetChat()" class="hidden px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-300/80 dark:hover:bg-slate-700 transition active:scale-95 shrink-0">
-              🔄 清空並收合
-            </button>
+            <button id="btn-reset-chat" onclick="resetChat()" class="hidden px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-300/80 dark:hover:bg-slate-700 transition active:scale-95 shrink-0">🔄 清空並收合</button>
           </div>
 
           <div id="chat-thread-wrapper" class="chat-expand-wrap max-h-0 opacity-0 overflow-hidden bg-slate-50/60 dark:bg-slate-950/40">
             <div id="chat-messages-box" class="max-h-[360px] overflow-y-auto p-4 space-y-3.5"></div>
             <div id="pending-confirm-bar" class="hidden px-4 py-3 bg-emerald-50 dark:bg-emerald-950/40 border-t border-emerald-200 dark:border-emerald-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div id="pending-confirm-summary" class="text-xs sm:text-sm font-bold text-emerald-800 dark:text-emerald-300"></div>
-              <button onclick="confirmPendingFoodLog()" class="shrink-0 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-sm active:scale-[0.98] transition">
-                <span id="btn-confirm-log-label">✅ 確認寫入紀錄</span>
-              </button>
+              <button onclick="confirmPendingFoodLog()" class="shrink-0 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-sm active:scale-[0.98] transition"><span id="btn-confirm-log-label">✅ 確認寫入紀錄</span></button>
             </div>
           </div>
 
@@ -398,28 +293,16 @@
           <div class="p-3 bg-white dark:bg-slate-900">
             <div class="flex items-end gap-2">
               <input type="file" id="chat-image-input" accept="image/*" multiple class="hidden" onchange="onChatImagesSelected(event)" />
-              <button onclick="document.getElementById('chat-image-input').click()" title="上傳餐點照片（最多 3 張）" class="shrink-0 h-10 w-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-200 flex items-center justify-center text-base transition active:scale-95">
-                📷
-              </button>
+              <button onclick="document.getElementById('chat-image-input').click()" title="上傳餐點照片（最多 3 張）" class="shrink-0 h-10 w-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-200 flex items-center justify-center text-base transition active:scale-95">📷</button>
               <div class="flex-1">
-                <textarea
-                  id="chat-text-input"
-                  rows="1"
-                  placeholder="輸入餐點（如：常喝的蜜桃烏龍乳清30g＋低脂牛奶），或直接上傳餐點照片..."
-                  oninput="autoResizeTextarea(this)"
-                  onkeydown="handleChatKeydown(event)"
-                  onpaste="handleChatPaste(event)"
-                  class="w-full min-h-[40px] max-h-24 rounded-xl border border-[#e2e8f0] dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 py-2 text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none resize-none leading-relaxed"
-                ></textarea>
+                <textarea id="chat-text-input" rows="1" placeholder="輸入餐點（如：常喝的蜜桃烏龍乳清30g＋低脂牛奶），或直接上傳餐點照片..." oninput="autoResizeTextarea(this)" onkeydown="handleChatKeydown(event)" onpaste="handleChatPaste(event)" class="w-full min-h-[40px] max-h-24 rounded-xl border border-[#e2e8f0] dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 py-2 text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none resize-none leading-relaxed"></textarea>
               </div>
-              <button id="btn-send-chat" onclick="sendChatMessage()" class="shrink-0 h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-sm active:scale-95 transition flex items-center justify-center gap-1">
-                <span>送出</span>
-              </button>
+              <button id="btn-send-chat" onclick="sendChatMessage()" class="shrink-0 h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-sm active:scale-95 transition flex items-center justify-center gap-1"><span>送出</span></button>
             </div>
           </div>
         </section>
 
-        <!-- 3. 最近最常吃快速加入 (iPod Cover Flow Top 10) -->
+        <!-- 3. 最近最常吃快速加入 (Cover Flow Top 10) -->
         <section class="bg-white dark:bg-slate-900 rounded-2xl border border-[#e2e8f0] dark:border-slate-800 shadow-sm p-4 sm:p-5 space-y-3.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="min-w-0">
@@ -429,9 +312,7 @@
               </h2>
               <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">滑動選擇 · 點擊中間卡片一鍵記錄</p>
             </div>
-            <button onclick="openComboBuilderShortcut()" class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-500/15 hover:bg-violet-100 dark:hover:bg-violet-500/25 border border-violet-200/80 dark:border-violet-500/30 transition active:scale-95 shrink-0">
-              + 建立新組合
-            </button>
+            <button onclick="openComboBuilderShortcut()" class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-500/15 hover:bg-violet-100 dark:hover:bg-violet-500/25 border border-violet-200/80 dark:border-violet-500/30 transition active:scale-95 shrink-0">+ 建立新組合</button>
           </div>
 
           <div class="relative coverflow-viewport">
@@ -443,13 +324,11 @@
           </div>
 
           <div class="pt-1 border-t border-slate-100 dark:border-slate-800">
-            <button onclick="openManualModal()" class="w-full h-10 px-4 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 text-xs sm:text-sm font-bold active:scale-[0.99] transition flex items-center justify-center gap-1.5">
-              <span>+ 手動新增餐點</span>
-            </button>
+            <button onclick="openManualModal()" class="w-full h-10 px-4 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 text-xs sm:text-sm font-bold active:scale-[0.99] transition flex items-center justify-center gap-1.5"><span>+ 手動新增餐點</span></button>
           </div>
         </section>
 
-        <!-- 4. 當日飲食明細與手動修改容錯區 -->
+        <!-- 4. 當日飲食明細 -->
         <section class="bg-white dark:bg-slate-900 rounded-2xl border border-[#e2e8f0] dark:border-slate-800 shadow-sm overflow-hidden">
           <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
             <h2 id="daily-log-title" class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">📝 飲食明細與手動修改</h2>
@@ -473,13 +352,11 @@
           </div>
         </section>
 
-        <!-- 5. 歷史飲食控制分析與統計圖表區 -->
+        <!-- 5. 歷史飲食分析與圖表 -->
         <section class="bg-white dark:bg-slate-900 rounded-2xl border border-[#e2e8f0] dark:border-slate-800 shadow-sm p-5 space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <h2 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <span>📈</span><span>過去飲食控制分析與統計圖表</span>
-              </h2>
+              <h2 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5"><span>📈</span><span>過去飲食控制分析與統計圖表</span></h2>
               <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">日均值僅統計有飲食紀錄的天數，方便客觀檢視長期達標狀況</p>
             </div>
             <div class="flex items-center gap-2">
@@ -535,12 +412,11 @@
             </div>
           </details>
         </section>
-
       </main>
     </div>
   </div>
 
-  <!-- ==================== Modal 1：AI 剩餘額度推薦 ==================== -->
+  <!-- Modal 1：AI 剩餘額度推薦 -->
   <div id="recommender-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
     <div class="w-full max-w-2xl max-h-[90vh] flex flex-col bg-white dark:bg-slate-900 rounded-3xl border border-[#e2e8f0] dark:border-slate-800 shadow-2xl overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-gradient-to-r from-indigo-50/80 via-white to-violet-50/80 dark:from-indigo-950/40 dark:via-slate-900 dark:to-violet-950/40">
@@ -572,7 +448,7 @@
     </div>
   </div>
 
-  <!-- ==================== Modal 2：手動新增餐點 ==================== -->
+  <!-- Modal 2：手動新增餐點 -->
   <div id="manual-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
     <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-[#e2e8f0] dark:border-slate-800 shadow-2xl overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
@@ -585,18 +461,9 @@
           <input type="text" id="manual-name" placeholder="例如：茶葉蛋 2 顆、無糖豆漿、雞胸肉沙拉" class="w-full rounded-xl border border-[#e2e8f0] dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-800 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-900 focus:border-emerald-500 focus:outline-none" />
         </div>
         <div class="grid grid-cols-3 gap-2.5">
-          <div>
-            <label for="manual-pro" class="block text-[11px] font-bold text-[#2563eb] mb-1">蛋白質 (g)</label>
-            <input type="number" id="manual-pro" min="0" step="0.5" placeholder="0" oninput="onManualMacroInput()" class="w-full rounded-xl border border-[#e2e8f0] dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm font-bold focus:border-blue-500 focus:outline-none" />
-          </div>
-          <div>
-            <label for="manual-carb" class="block text-[11px] font-bold text-[#0d9488] mb-1">碳水 (g)</label>
-            <input type="number" id="manual-carb" min="0" step="0.5" placeholder="0" oninput="onManualMacroInput()" class="w-full rounded-xl border border-[#e2e8f0] dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm font-bold focus:border-teal-500 focus:outline-none" />
-          </div>
-          <div>
-            <label for="manual-fat" class="block text-[11px] font-bold text-[#ca8a04] dark:text-[#eab308] mb-1">脂肪 (g)</label>
-            <input type="number" id="manual-fat" min="0" step="0.5" placeholder="0" oninput="onManualMacroInput()" class="w-full rounded-xl border border-[#e2e8f0] dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm font-bold focus:border-amber-500 focus:outline-none" />
-          </div>
+          <div><label for="manual-pro" class="block text-[11px] font-bold text-[#2563eb] mb-1">蛋白質 (g)</label><input type="number" id="manual-pro" min="0" step="0.5" placeholder="0" oninput="onManualMacroInput()" class="w-full rounded-xl border border-[#e2e8f0] dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm font-bold focus:border-blue-500 focus:outline-none" /></div>
+          <div><label for="manual-carb" class="block text-[11px] font-bold text-[#0d9488] mb-1">碳水 (g)</label><input type="number" id="manual-carb" min="0" step="0.5" placeholder="0" oninput="onManualMacroInput()" class="w-full rounded-xl border border-[#e2e8f0] dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm font-bold focus:border-teal-500 focus:outline-none" /></div>
+          <div><label for="manual-fat" class="block text-[11px] font-bold text-[#ca8a04] dark:text-[#eab308] mb-1">脂肪 (g)</label><input type="number" id="manual-fat" min="0" step="0.5" placeholder="0" oninput="onManualMacroInput()" class="w-full rounded-xl border border-[#e2e8f0] dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm font-bold focus:border-amber-500 focus:outline-none" /></div>
         </div>
         <div class="flex items-center justify-between gap-2 rounded-xl bg-orange-50 dark:bg-orange-500/10 border border-orange-200 dark:border-orange-500/20 px-3.5 py-2.5">
           <span class="text-xs font-bold text-orange-700 dark:text-orange-300">🔥 自動計算熱量 (4P+4C+9F)</span>
@@ -613,7 +480,7 @@
     </div>
   </div>
 
-  <!-- ==================== Modal 3：⚙️ Gemini API Key 與 Google 雲端同步設定 ==================== -->
+  <!-- Modal 3：系統與雲端同步設定 -->
   <div id="settings-modal" class="fixed inset-0 z-[65] hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
     <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-[#e2e8f0] dark:border-slate-800 shadow-2xl overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
@@ -621,19 +488,14 @@
         <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white flex items-center justify-center transition">✕</button>
       </div>
       <div class="p-5 space-y-5">
-
         <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 p-4 space-y-3">
           <div class="flex items-center justify-between">
             <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100">☁️ Firebase 雲端同步</span>
             <span id="modal-cloud-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">未連線</span>
           </div>
-          <p id="modal-auth-desc" class="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-            登入 Google 帳號後，手機與電腦的飲食紀錄、最愛食物庫與組合餐會即時同步至你的 Firestore 資料庫。
-          </p>
+          <p id="modal-auth-desc" class="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">登入 Google 帳號後，手機與電腦的飲食紀錄、最愛食物庫與組合餐會即時同步至你的 Firestore 資料庫。</p>
           <div id="modal-auth-actions">
-            <button onclick="signInWithGoogle()" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-200 text-white dark:text-slate-900 text-xs font-bold shadow-sm active:scale-[0.98] transition flex items-center justify-center gap-2">
-              <span>🔐</span><span>使用 Google 帳號登入並同步</span>
-            </button>
+            <button onclick="signInWithGoogle()" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-200 text-white dark:text-slate-900 text-xs font-bold shadow-sm active:scale-[0.98] transition flex items-center justify-center gap-2"><span>🔐</span><span>使用 Google 帳號登入並同步</span></button>
           </div>
         </div>
 
@@ -641,11 +503,8 @@
           <div>
             <label for="settings-gemini-key" class="block text-xs font-extrabold text-slate-800 dark:text-slate-100 mb-1">🔑 Gemini API Key（僅存於本機瀏覽器）</label>
             <input type="password" id="settings-gemini-key" placeholder="貼上 AIzaSy... 開頭的金鑰" class="w-full rounded-xl border border-[#e2e8f0] dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 py-2.5 text-xs font-mono text-slate-800 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-900 focus:border-emerald-500 focus:outline-none" />
-            <p class="text-[10px] text-slate-400 mt-1">
-              金鑰只會安全儲存在你這台裝置的瀏覽器中，不會寫入 GitHub 公開程式碼。
-            </p>
+            <p class="text-[10px] text-slate-400 mt-1">金鑰只會安全儲存在你這台裝置的瀏覽器中，不會寫入 GitHub 公開程式碼。</p>
           </div>
-
           <div>
             <label for="settings-gemini-model" class="block text-xs font-extrabold text-slate-800 dark:text-slate-100 mb-1">🤖 AI 分析模型（2026 最新支援版本）</label>
             <select id="settings-gemini-model" class="w-full rounded-xl border border-[#e2e8f0] dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:border-emerald-500 focus:outline-none">
@@ -654,33 +513,19 @@
               <option value="gemini-3.6-flash">gemini-3.6-flash（備用 Flash）</option>
             </select>
           </div>
-
-          <button onclick="saveApiSettings()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-sm active:scale-[0.98] transition">
-            💾 儲存本機 API 設定
-          </button>
+          <button onclick="saveApiSettings()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-sm active:scale-[0.98] transition">💾 儲存本機 API 設定</button>
         </div>
-
       </div>
     </div>
   </div>
 
-  <!-- Toast 提示容器 -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-[70] flex flex-col gap-2 pointer-events-none max-w-xs sm:max-w-sm"></div>
 
-  <!-- ==================== 核心模組腳本 (Firebase Firestore + Auth + Gemini API) ==================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import {
-      getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import {
-      initializeFirestore, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
-      onSnapshot, collection
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { initializeFirestore, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    // =========================================================================
-    // ★ 已寫入你的 Firebase 專案設定 (dietcoachlite)
-    // =========================================================================
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyCVNi7UHq8o6Bi-6s3bU1fMKLEbCCgVcmg",
       authDomain: "dietcoachlite.firebaseapp.com",
@@ -691,9 +536,6 @@
       measurementId: "G-X3D49SEWJ0"
     };
 
-    // ==========================================
-    // 1. 內建預設資料（升級至 v5，包含完整 2026-11-28 備份資料）
-    // ==========================================
     const CURRENT_SEED_VERSION = 5;
     const LOCAL_STORAGE_KEY = "diet_coach_state_v5";
     const GEMINI_KEY_STORAGE = "diet_coach_gemini_api_key";
@@ -704,18 +546,10 @@
     const DEFAULT_PROFILE = {
       goal_type: "增肌",
       activity_level: "一週重訓 2-3 次 + 有氧 1 次",
-      weight: 75,
-      smm: 36.2,
-      bfp: 14.8,
-      bmr: 1750,
-      target_calories: 2750,
-      target_protein: 160,
-      target_carbs: 370,
-      target_fat: 70,
+      weight: 75, smm: 36.2, bfp: 14.8, bmr: 1750,
+      target_calories: 2750, target_protein: 160, target_carbs: 370, target_fat: 70,
       ai_advice: "2026/11/13 InBody 評分 84 分，骨骼肌 36.2kg、體脂率 14.8%、BMR 1750 kcal。搭配一週重訓 2-3 次與有氧 1 次，推估 TDEE 約 2550 kcal，採乾淨增肌（+200 kcal 微幅盈餘）設為 2750 kcal：蛋白質 160g（約體重 2.1 倍）、脂肪 70g 維持荷爾蒙，其餘 370g 碳水全力支援重訓表現與肌肝醣回補。",
-      favorites_seeded: true,
-      combos_seeded: true,
-      seed_version: CURRENT_SEED_VERSION
+      favorites_seeded: true, combos_seeded: true, seed_version: CURRENT_SEED_VERSION
     };
 
     const DEFAULT_FAVORITES = [
@@ -758,7 +592,6 @@
       const peach = findFav("蜜桃烏龍乳清蛋白");
       const coconut = findFav("生椰拿鐵乳清");
       const combos = [];
-
       if (milk && coconut) {
         combos.push({
           name: "生椰拿鐵高蛋白牛奶",
@@ -766,10 +599,8 @@
             { foodId: milk.id || "local_fav_5", name: milk.name, portion: milk.portion, multiplier: 1, calories: milk.calories, protein: milk.protein, carbs: milk.carbs, fat: milk.fat },
             { foodId: coconut.id || "local_fav_1", name: coconut.name, portion: coconut.portion, multiplier: 1, calories: coconut.calories, protein: coconut.protein, carbs: coconut.carbs, fat: coconut.fat }
           ],
-          calories: round1(milk.calories + coconut.calories),
-          protein: round1(milk.protein + coconut.protein),
-          carbs: round1(milk.carbs + coconut.carbs),
-          fat: round1(milk.fat + coconut.fat)
+          calories: round1(milk.calories + coconut.calories), protein: round1(milk.protein + coconut.protein),
+          carbs: round1(milk.carbs + coconut.carbs), fat: round1(milk.fat + coconut.fat)
         });
       }
       if (milk && peach) {
@@ -779,10 +610,8 @@
             { foodId: milk.id || "local_fav_5", name: milk.name, portion: milk.portion, multiplier: 1, calories: milk.calories, protein: milk.protein, carbs: milk.carbs, fat: milk.fat },
             { foodId: peach.id || "local_fav_8", name: peach.name, portion: peach.portion, multiplier: 1, calories: peach.calories, protein: peach.protein, carbs: peach.carbs, fat: peach.fat }
           ],
-          calories: round1(milk.calories + peach.calories),
-          protein: round1(milk.protein + peach.protein),
-          carbs: round1(milk.carbs + peach.carbs),
-          fat: round1(milk.fat + peach.fat)
+          calories: round1(milk.calories + peach.calories), protein: round1(milk.protein + peach.protein),
+          carbs: round1(milk.carbs + peach.carbs), fat: round1(milk.fat + peach.fat)
         });
       }
       return combos;
@@ -791,103 +620,33 @@
     window.favCalManuallyEdited = false;
     window.manualCalEdited = false;
 
-    let db = null;
-    let auth = null;
-    let currentUser = null;
-    let useCloud = false;
-    let firebaseReady = false;
-    let unsubscribers = [];
+    let db = null, auth = null, currentUser = null, useCloud = false, firebaseReady = false, unsubscribers = [];
+    let userProfile = { ...DEFAULT_PROFILE }, favoriteFoods = [], favoriteCombos = [], dailyLogs = [], dailyCheckins = {}, usageStats = {};
+    let selectedDate = getTwTodayStr(), editingLogId = null, stagedInbodyBase64 = null, stagedInbodyMime = "image/jpeg";
+    let chatMessages = [], stagedChatImages = [], pendingFoodData = null, isAiThinking = false;
+    let comboBuilderSelection = {}, selectedRecScenario = "超商搭配 (7-11/全家)", lastRecommendations = [];
+    let currentCarouselItems = [], activeCoverFlowIndex = 0, cfIsDragging = false, cfDidDrag = false, cfStartX = 0, cfStartScrollLeft = 0;
+    let caloriesChartInstance = null, macrosChartInstance = null;
 
-    let userProfile = { ...DEFAULT_PROFILE };
-    let favoriteFoods = [];
-    let favoriteCombos = [];
-    let dailyLogs = [];
-    let dailyCheckins = {};
-    let usageStats = {};
-
-    let selectedDate = getTwTodayStr();
-    let editingLogId = null;
-    let stagedInbodyBase64 = null;
-    let stagedInbodyMime = "image/jpeg";
-
-    let chatMessages = [];
-    let stagedChatImages = [];
-    let pendingFoodData = null;
-    let isAiThinking = false;
-    let comboBuilderSelection = {};
-    let selectedRecScenario = "超商搭配 (7-11/全家)";
-    let lastRecommendations = [];
-
-    let currentCarouselItems = [];
-    let activeCoverFlowIndex = 0;
-    let cfIsDragging = false;
-    let cfDidDrag = false;
-    let cfStartX = 0;
-    let cfStartScrollLeft = 0;
-
-    let caloriesChartInstance = null;
-    let macrosChartInstance = null;
-
-    // ==========================================
-    // 2. 基礎工具函式
-    // ==========================================
-    function round1(n) {
-      const v = Number(n);
-      return Number.isFinite(v) ? Math.round(v * 10) / 10 : 0;
-    }
-
-    function toNum(v, fallback = 0) {
-      const n = Number(v);
-      return Number.isFinite(n) ? n : fallback;
-    }
-
-    function calcMacrosCalories(p, c, f) {
-      return round1(toNum(p) * 4 + toNum(c) * 4 + toNum(f) * 9);
-    }
-
-    function getTwDateObj() {
-      const now = new Date();
-      const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
-      return new Date(utcMs + 8 * 3600000);
-    }
-
-    function getTwTodayStr() {
-      const d = getTwDateObj();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    }
-
-    function getTwTimeStr() {
-      const d = getTwDateObj();
-      return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
-    }
-
-    function escapeHtml(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
+    function round1(n) { const v = Number(n); return Number.isFinite(v) ? Math.round(v * 10) / 10 : 0; }
+    function toNum(v, fallback = 0) { const n = Number(v); return Number.isFinite(n) ? n : fallback; }
+    function calcMacrosCalories(p, c, f) { return round1(toNum(p) * 4 + toNum(c) * 4 + toNum(f) * 9); }
+    function getTwDateObj() { const now = new Date(); return new Date(now.getTime() + now.getTimezoneOffset() * 60000 + 8 * 3600000); }
+    function getTwTodayStr() { const d = getTwDateObj(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+    function getTwTimeStr() { const d = getTwDateObj(); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`; }
+    function escapeHtml(str) { return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
 
     function showToast(message, type = "success") {
       const container = document.getElementById("toast-container");
       if (!container) return;
       const el = document.createElement("div");
-      const colorMap = {
-        success: "bg-slate-900 dark:bg-emerald-600 text-white",
-        error: "bg-red-600 text-white",
-        info: "bg-indigo-600 text-white"
-      };
+      const colorMap = { success: "bg-slate-900 dark:bg-emerald-600 text-white", error: "bg-red-600 text-white", info: "bg-indigo-600 text-white" };
       const iconMap = { success: "✅", error: "⚠️", info: "💡" };
       el.className = `pointer-events-auto px-4 py-2.5 rounded-2xl shadow-lg text-xs sm:text-sm font-bold flex items-center gap-2 transition-all duration-300 translate-y-2 opacity-0 ${colorMap[type] || colorMap.success}`;
       el.innerHTML = `<span>${iconMap[type] || "✅"}</span><span>${escapeHtml(message)}</span>`;
       container.appendChild(el);
       requestAnimationFrame(() => el.classList.remove("translate-y-2", "opacity-0"));
-      setTimeout(() => {
-        el.classList.add("translate-y-2", "opacity-0");
-        setTimeout(() => el.remove(), 300);
-      }, 3200);
+      setTimeout(() => { el.classList.add("translate-y-2", "opacity-0"); setTimeout(() => el.remove(), 300); }, 3200);
     }
 
     function setSyncStatus(state, text) {
@@ -895,10 +654,7 @@
       const label = document.getElementById("sync-status-text");
       if (label) label.textContent = text;
       if (!dot) return;
-      dot.className = "w-2 h-2 rounded-full shrink-0 ";
-      if (state === "ok") dot.className += "bg-emerald-500";
-      else if (state === "error") dot.className += "bg-red-500";
-      else dot.className += "bg-amber-400 animate-pulse";
+      dot.className = "w-2 h-2 rounded-full shrink-0 " + (state === "ok" ? "bg-emerald-500" : state === "error" ? "bg-red-500" : "bg-amber-400 animate-pulse");
     }
 
     function compressImageFile(file, maxSide = 800, quality = 0.78) {
@@ -916,13 +672,10 @@
               height = Math.max(1, Math.round(height * scale));
             }
             const canvas = document.createElement("canvas");
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, width, height);
+            canvas.width = width; canvas.height = height;
+            canvas.getContext("2d").drawImage(img, 0, 0, width, height);
             const dataUrl = canvas.toDataURL("image/jpeg", quality);
-            const base64 = dataUrl.split(",")[1];
-            resolve({ dataUrl, base64, mimeType: "image/jpeg" });
+            resolve({ dataUrl, base64: dataUrl.split(",")[1], mimeType: "image/jpeg" });
           };
           img.src = e.target.result;
         };
@@ -931,11 +684,8 @@
     }
 
     function parseAiJson(rawText) {
-      let text = String(rawText || "").trim();
-      text = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
-      try {
-        return JSON.parse(text);
-      } catch {
+      let text = String(rawText || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+      try { return JSON.parse(text); } catch {
         const match = text.match(/\{[\s\S]*\}/);
         if (!match) throw new Error("AI 回傳格式無法解析為 JSON");
         return JSON.parse(match[0]);
@@ -944,14 +694,7 @@
 
     function saveLocalState() {
       if (useCloud) return;
-      try {
-        localStorage.setItem(
-          LOCAL_STORAGE_KEY,
-          JSON.stringify({ userProfile, favoriteFoods, favoriteCombos, dailyLogs, dailyCheckins, usageStats })
-        );
-      } catch (e) {
-        console.warn("localStorage 寫入略過:", e);
-      }
+      try { localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({ userProfile, favoriteFoods, favoriteCombos, dailyLogs, dailyCheckins, usageStats })); } catch {}
     }
 
     function loadLocalStateOrDefaults() {
@@ -960,22 +703,14 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           userProfile = { ...DEFAULT_PROFILE, ...(parsed.userProfile || {}) };
-          favoriteFoods = Array.isArray(parsed.favoriteFoods) && parsed.favoriteFoods.length
-            ? parsed.favoriteFoods
-            : DEFAULT_FAVORITES.map((f, i) => ({ id: `local_fav_${i + 1}`, ...f }));
-          favoriteCombos = Array.isArray(parsed.favoriteCombos)
-            ? parsed.favoriteCombos
-            : buildDefaultCombos(favoriteFoods).map((c, i) => ({ id: `local_combo_${i + 1}`, ...c }));
-          dailyLogs = Array.isArray(parsed.dailyLogs) && parsed.dailyLogs.length
-            ? parsed.dailyLogs
-            : DEFAULT_LOGS.map((l, i) => ({ id: `local_log_seed_${i + 1}`, ...l }));
+          favoriteFoods = Array.isArray(parsed.favoriteFoods) && parsed.favoriteFoods.length ? parsed.favoriteFoods : DEFAULT_FAVORITES.map((f, i) => ({ id: `local_fav_${i + 1}`, ...f }));
+          favoriteCombos = Array.isArray(parsed.favoriteCombos) ? parsed.favoriteCombos : buildDefaultCombos(favoriteFoods).map((c, i) => ({ id: `local_combo_${i + 1}`, ...c }));
+          dailyLogs = Array.isArray(parsed.dailyLogs) && parsed.dailyLogs.length ? parsed.dailyLogs : DEFAULT_LOGS.map((l, i) => ({ id: `local_log_seed_${i + 1}`, ...l }));
           dailyCheckins = parsed.dailyCheckins || JSON.parse(JSON.stringify(DEFAULT_CHECKINS));
           usageStats = parsed.usageStats || JSON.parse(JSON.stringify(DEFAULT_USAGE_STATS));
           return;
         }
-      } catch (e) {
-        console.warn("localStorage 讀取失敗，改用預設資料:", e);
-      }
+      } catch {}
       userProfile = { ...DEFAULT_PROFILE };
       favoriteFoods = DEFAULT_FAVORITES.map((f, i) => ({ id: `local_fav_${i + 1}`, ...f }));
       favoriteCombos = buildDefaultCombos(favoriteFoods).map((c, i) => ({ id: `local_combo_${i + 1}`, ...c }));
@@ -984,16 +719,10 @@
       usageStats = JSON.parse(JSON.stringify(DEFAULT_USAGE_STATS));
     }
 
-    // ==========================================
-    // 3. Gemini API 呼叫 (改用 3.5 Flash-Lite / 3.8 Flash + 自動備援)
-    // ==========================================
-    function getStoredGeminiKey() {
-      return (localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim();
-    }
-
+    // Gemini API
+    function getStoredGeminiKey() { return (localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim(); }
     function getStoredGeminiModel() {
       const saved = localStorage.getItem(GEMINI_MODEL_STORAGE);
-      // 自動淘汰已停用的 2.5 模型與舊別名
       if (!saved || saved.includes("2.5") || saved.includes("2.0") || saved === "gemini-flash-latest") {
         localStorage.setItem(GEMINI_MODEL_STORAGE, DEFAULT_GEMINI_MODEL);
         return DEFAULT_GEMINI_MODEL;
@@ -1003,75 +732,43 @@
 
     async function callGeminiAPI({ parts, systemInstruction = "" }) {
       const apiKey = getStoredGeminiKey();
-      if (!apiKey) {
-        window.openSettingsModal();
-        throw new Error("請先在「⚙️ 設定」中貼上你的 Gemini API Key");
-      }
-
+      if (!apiKey) { window.openSettingsModal(); throw new Error("請先在「⚙️ 設定」中貼上你的 Gemini API Key"); }
       const primaryModel = getStoredGeminiModel();
       const modelsToTry = [primaryModel, ...FALLBACK_MODELS.filter((m) => m !== primaryModel)];
-
       const payload = {
         contents: [{ role: "user", parts }],
-        generationConfig: {
-          responseMimeType: "application/json",
-          temperature: 0.3
-        }
+        generationConfig: { responseMimeType: "application/json", temperature: 0.3 }
       };
-      if (systemInstruction) {
-        payload.systemInstruction = { parts: [{ text: systemInstruction }] };
-      }
+      if (systemInstruction) payload.systemInstruction = { parts: [{ text: systemInstruction }] };
 
       let lastError = null;
       for (const model of modelsToTry) {
         try {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-          const resp = await fetch(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
           });
-
           if (!resp.ok) {
             const errBody = await resp.text().catch(() => "");
-            if (resp.status === 404) {
-              lastError = new Error(`模型 ${model} 不可用 (404)`);
-              continue; // 自動嘗試下一個 3.x Flash 模型
-            }
-            if (resp.status === 429) {
-              throw new Error("API 頻率過高 (429)，請稍候再試");
-            }
-            if (resp.status === 400 || resp.status === 403) {
-              throw new Error("API Key 無效或權限不足，請檢查設定中的金鑰");
-            }
+            if (resp.status === 404) { lastError = new Error(`模型 ${model} 不可用 (404)`); continue; }
+            if (resp.status === 429) throw new Error("API 頻率過高 (429)，請稍候再試");
+            if (resp.status === 400 || resp.status === 403) throw new Error("API Key 無效或權限不足，請檢查設定中的金鑰");
             throw new Error(`HTTP ${resp.status}: ${errBody.slice(0, 140)}`);
           }
-
           const data = await resp.json();
           const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
           if (!text) throw new Error("AI 未回傳任何內容");
-          // 記住成功可用的模型
-          if (model !== primaryModel) {
-            localStorage.setItem(GEMINI_MODEL_STORAGE, model);
-          }
+          if (model !== primaryModel) localStorage.setItem(GEMINI_MODEL_STORAGE, model);
           return parseAiJson(text);
         } catch (err) {
           lastError = err;
-          if (String(err.message).includes("無效") || String(err.message).includes("429")) {
-            break;
-          }
+          if (String(err.message).includes("無效") || String(err.message).includes("429")) break;
         }
       }
       throw lastError || new Error("AI 連線失敗");
     }
 
-    // ==========================================
-    // 4. Firebase 初始化、Google 登入與即時同步
-    // ==========================================
-    function clearCloudListeners() {
-      unsubscribers.forEach((u) => { try { u(); } catch {} });
-      unsubscribers = [];
-    }
+    // Firebase Sync
+    function clearCloudListeners() { unsubscribers.forEach((u) => { try { u(); } catch {} }); unsubscribers = []; }
 
     function updateSettingsModalUI() {
       const badge = document.getElementById("modal-cloud-badge");
@@ -1080,50 +777,27 @@
       const headerLabel = document.getElementById("header-settings-label");
       const keyInput = document.getElementById("settings-gemini-key");
       const modelSelect = document.getElementById("settings-gemini-model");
-
       if (keyInput) keyInput.value = getStoredGeminiKey();
       if (modelSelect) modelSelect.value = getStoredGeminiModel();
-
       if (!firebaseReady) {
-        if (badge) {
-          badge.textContent = "未設定 Config";
-          badge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700";
-        }
+        if (badge) { badge.textContent = "未設定 Config"; badge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700"; }
         if (desc) desc.textContent = "目前為本機儲存模式。";
         if (actions) actions.innerHTML = "";
         return;
       }
-
       if (currentUser) {
         if (badge) {
           badge.textContent = useCloud ? "已連線同步" : "登入成功・資料庫離線";
-          badge.className = useCloud
-            ? "px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
-            : "px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700";
+          badge.className = useCloud ? "px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300" : "px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700";
         }
         if (desc) desc.textContent = `目前登入帳號：${currentUser.email || currentUser.displayName || "Google 使用者"}`;
         if (headerLabel) headerLabel.textContent = useCloud ? "已同步" : "設定";
-        if (actions) {
-          actions.innerHTML = `
-            <button onclick="signOutGoogle()" class="w-full py-2 px-4 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition">
-              登出 Google 帳號
-            </button>
-          `;
-        }
+        if (actions) actions.innerHTML = `<button onclick="signOutGoogle()" class="w-full py-2 px-4 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition">登出 Google 帳號</button>`;
       } else {
-        if (badge) {
-          badge.textContent = "未登入（本機模式）";
-          badge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300";
-        }
+        if (badge) { badge.textContent = "未登入（本機模式）"; badge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300"; }
         if (desc) desc.textContent = "登入 Google 帳號後，手機與電腦的飲食紀錄、最愛食物庫與組合餐會即時同步至你的 Firestore 資料庫。";
         if (headerLabel) headerLabel.textContent = "設定";
-        if (actions) {
-          actions.innerHTML = `
-            <button onclick="signInWithGoogle()" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-200 text-white dark:text-slate-900 text-xs font-bold shadow-sm active:scale-[0.98] transition flex items-center justify-center gap-2">
-              <span>🔐</span><span>使用 Google 帳號登入並同步</span>
-            </button>
-          `;
-        }
+        if (actions) actions.innerHTML = `<button onclick="signInWithGoogle()" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-200 text-white dark:text-slate-900 text-xs font-bold shadow-sm active:scale-[0.98] transition flex items-center justify-center gap-2"><span>🔐</span><span>使用 Google 帳號登入並同步</span></button>`;
       }
     }
 
@@ -1132,7 +806,6 @@
       currentUser = user;
       useCloud = true;
       setSyncStatus("loading", "同步雲端資料中...");
-
       const basePath = ["users", user.uid];
       const profileRef = doc(db, ...basePath, "settings", "user_profile");
       const checkinsRef = doc(db, ...basePath, "settings", "daily_checkins");
@@ -1146,11 +819,8 @@
         const currentVer = profileSnap.exists() ? toNum(profileSnap.data().seed_version, 0) : 0;
 
         if (!profileSnap.exists() || currentVer < CURRENT_SEED_VERSION) {
-          if (!profileSnap.exists()) {
-            await setDoc(profileRef, DEFAULT_PROFILE);
-          } else {
-            await setDoc(profileRef, { ...DEFAULT_PROFILE, ...profileSnap.data(), seed_version: CURRENT_SEED_VERSION }, { merge: true });
-          }
+          if (!profileSnap.exists()) await setDoc(profileRef, DEFAULT_PROFILE);
+          else await setDoc(profileRef, { ...DEFAULT_PROFILE, ...profileSnap.data(), seed_version: CURRENT_SEED_VERSION }, { merge: true });
           await setDoc(checkinsRef, DEFAULT_CHECKINS, { merge: true });
           await setDoc(usageRef, DEFAULT_USAGE_STATS, { merge: true });
 
@@ -1168,18 +838,14 @@
           const allCombos = [];
           existingComboSnap.forEach((d) => allCombos.push({ id: d.id, ...d.data() }));
           for (const combo of buildDefaultCombos(allFavs)) {
-            if (!allCombos.some((c) => String(c.name || "").trim() === combo.name)) {
-              await addDoc(combosCol, combo);
-            }
+            if (!allCombos.some((c) => String(c.name || "").trim() === combo.name)) await addDoc(combosCol, combo);
           }
 
           const existingLogsSnap = await getDocs(logsCol);
           const existingLogs = [];
           existingLogsSnap.forEach((d) => existingLogs.push({ id: d.id, ...d.data() }));
-
           const hasNov27 = existingLogs.some((l) => l.date === "2026-11-27" && String(l.meal_name || "").includes("火雞肉飯"));
           const hasNov28 = existingLogs.some((l) => l.date === "2026-11-28" && String(l.meal_name || "").includes("打拋豬"));
-
           for (const log of DEFAULT_LOGS) {
             if (log.date === "2026-11-27" && hasNov27) continue;
             if (log.date === "2026-11-28" && hasNov28) continue;
@@ -1188,68 +854,32 @@
         }
 
         unsubscribers.push(
-          onSnapshot(profileRef, (snap) => {
-            if (snap.exists()) {
-              userProfile = { ...DEFAULT_PROFILE, ...snap.data() };
-              renderProfileUI();
-              renderMacroCards();
-              renderHistorySection();
-            }
-          }),
-          onSnapshot(checkinsRef, (snap) => {
-            dailyCheckins = snap.exists() ? snap.data() : {};
-            renderCreatineCard();
-            renderHistorySection();
-          }),
-          onSnapshot(usageRef, (snap) => {
-            usageStats = snap.exists() ? snap.data() : {};
-            renderQuickCarousel();
-          }),
+          onSnapshot(profileRef, (snap) => { if (snap.exists()) { userProfile = { ...DEFAULT_PROFILE, ...snap.data() }; renderProfileUI(); renderMacroCards(); renderHistorySection(); } }),
+          onSnapshot(checkinsRef, (snap) => { dailyCheckins = snap.exists() ? snap.data() : {}; renderCreatineCard(); renderHistorySection(); }),
+          onSnapshot(usageRef, (snap) => { usageStats = snap.exists() ? snap.data() : {}; renderQuickCarousel(); }),
           onSnapshot(favsCol, (snap) => {
-            const list = [];
-            snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+            const list = []; snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
             list.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "zh-Hant"));
-            favoriteFoods = list;
-            renderFavoritesUI();
-            renderComboBuilderItems();
-            renderQuickCarousel();
-            renderDailyLogsTable();
-            updateBackupStatsSummary();
+            favoriteFoods = list; renderFavoritesUI(); renderComboBuilderItems(); renderQuickCarousel(); renderDailyLogsTable(); updateBackupStatsSummary();
           }),
           onSnapshot(combosCol, (snap) => {
-            const list = [];
-            snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+            const list = []; snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
             list.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "zh-Hant"));
-            favoriteCombos = list;
-            renderCombosUI();
-            renderQuickCarousel();
-            updateBackupStatsSummary();
+            favoriteCombos = list; renderCombosUI(); renderQuickCarousel(); updateBackupStatsSummary();
           }),
           onSnapshot(logsCol, (snap) => {
-            const list = [];
-            snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
-            dailyLogs = list;
-            renderMacroCards();
-            renderDailyLogsTable();
-            renderHistorySection();
-            updateBackupStatsSummary();
+            const list = []; snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+            dailyLogs = list; renderMacroCards(); renderDailyLogsTable(); renderHistorySection(); updateBackupStatsSummary();
           })
         );
-
         setSyncStatus("ok", "雲端已即時同步");
         updateSettingsModalUI();
       } catch (err) {
         console.error("Firestore 同步失敗:", err);
-        // 關鍵修正：雲端失敗時自動退回本機模式並完整顯示既有資料，不會讓畫面歸零
         useCloud = false;
         const isOffline = String(err.message || "").toLowerCase().includes("offline");
         setSyncStatus("error", isOffline ? "Firestore 未建立或離線（暫用本機）" : "雲端權限不足（暫用本機）");
-        showToast(
-          isOffline
-            ? "請先到 Firebase 建立 Firestore 資料庫（目前暫用本機資料顯示）"
-            : `Firestore 錯誤：${err.message}`,
-          "error"
-        );
+        showToast(isOffline ? "請先到 Firebase 建立 Firestore 資料庫（目前暫用本機資料顯示）" : `Firestore 錯誤：${err.message}`, "error");
         loadLocalStateOrDefaults();
         renderAll();
         updateSettingsModalUI();
@@ -1257,66 +887,32 @@
     }
 
     function initFirebase() {
-      // 先立即載入本機預設資料，確保畫面第一時間就有內容
       loadLocalStateOrDefaults();
       renderAll();
-
-      const isConfigured =
-        FIREBASE_CONFIG &&
-        FIREBASE_CONFIG.apiKey &&
-        !FIREBASE_CONFIG.apiKey.startsWith("YOUR_");
-
-      if (!isConfigured) {
-        firebaseReady = false;
-        useCloud = false;
-        setSyncStatus("ok", "本機儲存模式");
-        updateSettingsModalUI();
-        return;
-      }
-
       try {
         const app = initializeApp(FIREBASE_CONFIG);
         auth = getAuth(app);
-        // 啟用自動偵測長輪詢，避免 Safari/Chrome 或防火牆誤判 Firestore 離線
         db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
         firebaseReady = true;
-
         onAuthStateChanged(auth, (user) => {
-          if (user) {
-            attachCloudSync(user);
-          } else {
-            clearCloudListeners();
-            currentUser = null;
-            useCloud = false;
+          if (user) { attachCloudSync(user); }
+          else {
+            clearCloudListeners(); currentUser = null; useCloud = false;
             setSyncStatus("ok", "本機模式（可登入雲端）");
-            loadLocalStateOrDefaults();
-            renderAll();
-            updateSettingsModalUI();
+            loadLocalStateOrDefaults(); renderAll(); updateSettingsModalUI();
           }
         });
       } catch (err) {
         console.error("Firebase 初始化錯誤:", err);
-        firebaseReady = false;
-        useCloud = false;
+        firebaseReady = false; useCloud = false;
         setSyncStatus("error", "Firebase 設定有誤");
         updateSettingsModalUI();
       }
     }
 
-    window.openSettingsModal = function () {
-      updateSettingsModalUI();
-      const modal = document.getElementById("settings-modal");
-      modal?.classList.remove("hidden");
-      modal?.classList.add("flex");
-    };
-
-    window.closeSettingsModal = function () {
-      const modal = document.getElementById("settings-modal");
-      modal?.classList.add("hidden");
-      modal?.classList.remove("flex");
-    };
-
-    window.saveApiSettings = function () {
+    window.openSettingsModal = () => { updateSettingsModalUI(); const m = document.getElementById("settings-modal"); m?.classList.remove("hidden"); m?.classList.add("flex"); };
+    window.closeSettingsModal = () => { const m = document.getElementById("settings-modal"); m?.classList.add("hidden"); m?.classList.remove("flex"); };
+    window.saveApiSettings = () => {
       const key = (document.getElementById("settings-gemini-key")?.value || "").trim();
       const model = document.getElementById("settings-gemini-model")?.value || DEFAULT_GEMINI_MODEL;
       localStorage.setItem(GEMINI_KEY_STORAGE, key);
@@ -1324,185 +920,92 @@
       showToast(key ? `已儲存設定（模型：${model}）` : "已清除本機 API Key", key ? "success" : "info");
       window.closeSettingsModal();
     };
-
-    window.signInWithGoogle = async function () {
-      if (!auth) {
-        showToast("尚未填入 Firebase 設定", "error");
-        return;
-      }
-      try {
-        const provider = new GoogleAuthProvider();
-        await signInWithPopup(auth, provider);
-        showToast("Google 登入成功！");
-        window.closeSettingsModal();
-      } catch (err) {
-        showToast(`登入失敗：${err.message}`, "error");
-      }
+    window.signInWithGoogle = async () => {
+      if (!auth) { showToast("尚未填入 Firebase 設定", "error"); return; }
+      try { await signInWithPopup(auth, new GoogleAuthProvider()); showToast("Google 登入成功！"); window.closeSettingsModal(); }
+      catch (err) { showToast(`登入失敗：${err.message}`, "error"); }
     };
+    window.signOutGoogle = async () => { if (!auth) return; await signOut(auth); showToast("已登出 Google 帳號，切換回本機模式", "info"); };
 
-    window.signOutGoogle = async function () {
-      if (!auth) return;
-      await signOut(auth);
-      showToast("已登出 Google 帳號，切換回本機模式", "info");
-    };
-
-    // ==========================================
-    // 5. 資料 CRUD 封裝 (自動相容雲端 / 本機)
-    // ==========================================
+    // CRUD
     async function saveProfileToStore(patch) {
       userProfile = { ...userProfile, ...patch };
-      if (useCloud && currentUser) {
-        await setDoc(doc(db, "users", currentUser.uid, "settings", "user_profile"), userProfile, { merge: true });
-      } else {
-        saveLocalState();
-        renderProfileUI();
-        renderMacroCards();
-        renderHistorySection();
-      }
+      if (useCloud && currentUser) await setDoc(doc(db, "users", currentUser.uid, "settings", "user_profile"), userProfile, { merge: true });
+      else { saveLocalState(); renderProfileUI(); renderMacroCards(); renderHistorySection(); }
     }
-
     async function saveCheckinsToStore() {
-      if (useCloud && currentUser) {
-        await setDoc(doc(db, "users", currentUser.uid, "settings", "daily_checkins"), dailyCheckins);
-      } else {
-        saveLocalState();
-        renderCreatineCard();
-        renderHistorySection();
-      }
+      if (useCloud && currentUser) await setDoc(doc(db, "users", currentUser.uid, "settings", "daily_checkins"), dailyCheckins);
+      else { saveLocalState(); renderCreatineCard(); renderHistorySection(); }
     }
-
     async function bumpUsageStat(key) {
       const prev = usageStats[key] || { count: 0, lastUsed: 0 };
       usageStats[key] = { count: toNum(prev.count) + 1, lastUsed: Date.now() };
-      if (useCloud && currentUser) {
-        await setDoc(doc(db, "users", currentUser.uid, "settings", "usage_stats"), usageStats, { merge: true });
-      } else {
-        saveLocalState();
-        renderQuickCarousel();
-      }
+      if (useCloud && currentUser) await setDoc(doc(db, "users", currentUser.uid, "settings", "usage_stats"), usageStats, { merge: true });
+      else { saveLocalState(); renderQuickCarousel(); }
     }
-
     async function createFavoriteFood(item) {
-      if (useCloud && currentUser) {
-        await addDoc(collection(db, "users", currentUser.uid, "favorite_foods"), item);
-      } else {
+      if (useCloud && currentUser) await addDoc(collection(db, "users", currentUser.uid, "favorite_foods"), item);
+      else {
         favoriteFoods.push({ id: `local_fav_${Date.now()}`, ...item });
         favoriteFoods.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "zh-Hant"));
-        saveLocalState();
-        renderFavoritesUI();
-        renderComboBuilderItems();
-        renderQuickCarousel();
-        renderDailyLogsTable();
-        updateBackupStatsSummary();
+        saveLocalState(); renderFavoritesUI(); renderComboBuilderItems(); renderQuickCarousel(); renderDailyLogsTable(); updateBackupStatsSummary();
       }
     }
-
     async function removeFavoriteFood(id) {
-      if (useCloud && currentUser) {
-        await deleteDoc(doc(db, "users", currentUser.uid, "favorite_foods", id));
-      } else {
+      if (useCloud && currentUser) await deleteDoc(doc(db, "users", currentUser.uid, "favorite_foods", id));
+      else {
         favoriteFoods = favoriteFoods.filter((f) => f.id !== id);
-        saveLocalState();
-        renderFavoritesUI();
-        renderComboBuilderItems();
-        renderQuickCarousel();
-        renderDailyLogsTable();
-        updateBackupStatsSummary();
+        saveLocalState(); renderFavoritesUI(); renderComboBuilderItems(); renderQuickCarousel(); renderDailyLogsTable(); updateBackupStatsSummary();
       }
     }
-
     async function createFavoriteCombo(combo) {
-      if (useCloud && currentUser) {
-        await addDoc(collection(db, "users", currentUser.uid, "favorite_combos"), combo);
-      } else {
+      if (useCloud && currentUser) await addDoc(collection(db, "users", currentUser.uid, "favorite_combos"), combo);
+      else {
         favoriteCombos.push({ id: `local_combo_${Date.now()}`, ...combo });
         favoriteCombos.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "zh-Hant"));
-        saveLocalState();
-        renderCombosUI();
-        renderQuickCarousel();
-        updateBackupStatsSummary();
+        saveLocalState(); renderCombosUI(); renderQuickCarousel(); updateBackupStatsSummary();
       }
     }
-
     async function removeFavoriteCombo(id) {
-      if (useCloud && currentUser) {
-        await deleteDoc(doc(db, "users", currentUser.uid, "favorite_combos", id));
-      } else {
-        favoriteCombos = favoriteCombos.filter((c) => c.id !== id);
-        saveLocalState();
-        renderCombosUI();
-        renderQuickCarousel();
-        updateBackupStatsSummary();
-      }
+      if (useCloud && currentUser) await deleteDoc(doc(db, "users", currentUser.uid, "favorite_combos", id));
+      else { favoriteCombos = favoriteCombos.filter((c) => c.id !== id); saveLocalState(); renderCombosUI(); renderQuickCarousel(); updateBackupStatsSummary(); }
     }
-
     async function createDailyLog(entry) {
-      if (useCloud && currentUser) {
-        await addDoc(collection(db, "users", currentUser.uid, "daily_logs"), entry);
-      } else {
+      if (useCloud && currentUser) await addDoc(collection(db, "users", currentUser.uid, "daily_logs"), entry);
+      else {
         dailyLogs.push({ id: `local_log_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, ...entry });
-        saveLocalState();
-        renderMacroCards();
-        renderDailyLogsTable();
-        renderHistorySection();
-        updateBackupStatsSummary();
+        saveLocalState(); renderMacroCards(); renderDailyLogsTable(); renderHistorySection(); updateBackupStatsSummary();
       }
     }
-
     async function updateDailyLogEntry(id, patch) {
-      if (useCloud && currentUser) {
-        await updateDoc(doc(db, "users", currentUser.uid, "daily_logs", id), patch);
-      } else {
+      if (useCloud && currentUser) await updateDoc(doc(db, "users", currentUser.uid, "daily_logs", id), patch);
+      else {
         dailyLogs = dailyLogs.map((x) => (x.id === id ? { ...x, ...patch } : x));
-        saveLocalState();
-        renderMacroCards();
-        renderDailyLogsTable();
-        renderHistorySection();
-        updateBackupStatsSummary();
+        saveLocalState(); renderMacroCards(); renderDailyLogsTable(); renderHistorySection(); updateBackupStatsSummary();
       }
     }
-
     async function removeDailyLog(id) {
-      if (useCloud && currentUser) {
-        await deleteDoc(doc(db, "users", currentUser.uid, "daily_logs", id));
-      } else {
+      if (useCloud && currentUser) await deleteDoc(doc(db, "users", currentUser.uid, "daily_logs", id));
+      else {
         dailyLogs = dailyLogs.filter((x) => x.id !== id);
-        saveLocalState();
-        renderMacroCards();
-        renderDailyLogsTable();
-        renderHistorySection();
-        updateBackupStatsSummary();
+        saveLocalState(); renderMacroCards(); renderDailyLogsTable(); renderHistorySection(); updateBackupStatsSummary();
       }
     }
 
-    // ==========================================
-    // 6. UI 渲染函式
-    // ==========================================
+    // UI Renderers
     function renderAll() {
-      renderProfileUI();
-      renderFavoritesUI();
-      renderComboBuilderItems();
-      renderCombosUI();
-      renderQuickCarousel();
-      renderMacroCards();
-      renderCreatineCard();
-      renderChatMessages();
-      renderDailyLogsTable();
-      renderHistorySection();
-      updateBackupStatsSummary();
+      renderProfileUI(); renderFavoritesUI(); renderComboBuilderItems(); renderCombosUI();
+      renderQuickCarousel(); renderMacroCards(); renderCreatineCard(); renderChatMessages();
+      renderDailyLogsTable(); renderHistorySection(); updateBackupStatsSummary();
     }
 
     function updateBackupStatsSummary() {
       const el = document.getElementById("backup-stats-summary");
-      if (!el) return;
-      el.textContent = `目前備份包含：${dailyLogs.length} 筆飲食紀錄 ｜ ${favoriteFoods.length} 項常用食物 ｜ ${favoriteCombos.length} 組組合餐`;
+      if (el) el.textContent = `目前備份包含：${dailyLogs.length} 筆飲食紀錄 ｜ ${favoriteFoods.length} 項常用食物 ｜ ${favoriteCombos.length} 組組合餐`;
     }
 
     function renderProfileUI() {
-      const setVal = (id, val) => {
-        const el = document.getElementById(id);
-        if (el) el.value = val ?? "";
-      };
+      const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val ?? ""; };
       setVal("prof-goal", userProfile.goal_type || "增肌");
       setVal("prof-activity", userProfile.activity_level || "");
       setVal("prof-weight", userProfile.weight ?? 75);
@@ -1513,14 +1016,10 @@
       setVal("prof-pro", userProfile.target_protein ?? 160);
       setVal("prof-carb", userProfile.target_carbs ?? 370);
       setVal("prof-fat", userProfile.target_fat ?? 70);
-
       const adviceEl = document.getElementById("sidebar-ai-advice");
       if (adviceEl) adviceEl.textContent = userProfile.ai_advice || "尚無 AI 營養建議";
-
       const headerSummary = document.getElementById("header-goal-summary");
-      if (headerSummary) {
-        headerSummary.textContent = `目標：${userProfile.goal_type || "增肌"} (${userProfile.target_calories} kcal) ｜ 台灣時間 (UTC+8)`;
-      }
+      if (headerSummary) headerSummary.textContent = `目標：${userProfile.goal_type || "增肌"} (${userProfile.target_calories} kcal) ｜ 台灣時間 (UTC+8)`;
     }
 
     function renderFavoritesUI() {
@@ -1528,10 +1027,7 @@
       if (badge) badge.textContent = String(favoriteFoods.length);
       const listEl = document.getElementById("sidebar-fav-list");
       if (!listEl) return;
-      if (!favoriteFoods.length) {
-        listEl.innerHTML = `<div class="text-[11px] text-slate-400 py-2 text-center">尚無最愛食物</div>`;
-        return;
-      }
+      if (!favoriteFoods.length) { listEl.innerHTML = `<div class="text-[11px] text-slate-400 py-2 text-center">尚無最愛食物</div>`; return; }
       listEl.innerHTML = favoriteFoods.map((f) => `
         <div class="flex items-center justify-between gap-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 px-2.5 py-2">
           <div class="min-w-0">
@@ -1546,11 +1042,7 @@
     function renderComboBuilderItems() {
       const container = document.getElementById("combo-builder-items");
       if (!container) return;
-      if (!favoriteFoods.length) {
-        container.innerHTML = `<div class="text-[11px] text-slate-400 py-2 text-center">請先在區塊 B 新增常吃食物</div>`;
-        updateComboBuilderPreview();
-        return;
-      }
+      if (!favoriteFoods.length) { container.innerHTML = `<div class="text-[11px] text-slate-400 py-2 text-center">請先在區塊 B 新增常吃食物</div>`; updateComboBuilderPreview(); return; }
       container.innerHTML = favoriteFoods.map((f) => {
         const checked = Object.prototype.hasOwnProperty.call(comboBuilderSelection, f.id);
         const mult = checked ? comboBuilderSelection[f.id] : 1;
@@ -1560,10 +1052,7 @@
               <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleComboBuilderItem('${f.id}', this.checked)" class="rounded text-violet-600 focus:ring-violet-500" />
               <span class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(f.name)}</span>
             </label>
-            ${checked
-              ? `<div class="flex items-center gap-1 shrink-0"><span class="text-[10px] text-slate-400">×</span><input type="number" min="0.25" max="10" step="0.25" value="${mult}" oninput="updateComboBuilderMult('${f.id}', this.value)" class="w-14 rounded-lg border border-violet-300 dark:border-violet-700 bg-white dark:bg-slate-900 px-1.5 py-0.5 text-xs font-bold text-center text-violet-700 dark:text-violet-300 focus:outline-none" /></div>`
-              : `<span class="text-[10px] text-slate-400 shrink-0">${Math.round(toNum(f.calories))} kcal</span>`
-            }
+            ${checked ? `<div class="flex items-center gap-1 shrink-0"><span class="text-[10px] text-slate-400">×</span><input type="number" min="0.25" max="10" step="0.25" value="${mult}" oninput="updateComboBuilderMult('${f.id}', this.value)" class="w-14 rounded-lg border border-violet-300 dark:border-violet-700 bg-white dark:bg-slate-900 px-1.5 py-0.5 text-xs font-bold text-center text-violet-700 dark:text-violet-300 focus:outline-none" /></div>` : `<span class="text-[10px] text-slate-400 shrink-0">${Math.round(toNum(f.calories))} kcal</span>`}
           </div>
         `;
       }).join("");
@@ -1573,27 +1062,11 @@
     function updateComboBuilderPreview() {
       const preview = document.getElementById("combo-builder-preview");
       if (!preview) return;
-      const selectedEntries = Object.entries(comboBuilderSelection)
-        .map(([fid, mult]) => ({ food: favoriteFoods.find((f) => f.id === fid), mult: toNum(mult, 1) }))
-        .filter((x) => x.food && x.mult > 0);
-
-      if (!selectedEntries.length) {
-        preview.innerHTML = `<span class="text-violet-700/70 dark:text-violet-300/70">尚未選擇食物模組</span>`;
-        return;
-      }
-      let cal = 0, pro = 0, carb = 0, fat = 0;
-      const names = [];
-      for (const { food, mult } of selectedEntries) {
-        cal += toNum(food.calories) * mult;
-        pro += toNum(food.protein) * mult;
-        carb += toNum(food.carbs) * mult;
-        fat += toNum(food.fat) * mult;
-        names.push(`${food.name}×${mult}`);
-      }
-      preview.innerHTML = `
-        <div class="font-bold text-violet-800 dark:text-violet-200 truncate">${escapeHtml(names.join(" + "))}</div>
-        <div class="mt-0.5 text-[10px] font-semibold">🔥 ${round1(cal)} kcal ｜ P ${round1(pro)}g · C ${round1(carb)}g · F ${round1(fat)}g</div>
-      `;
+      const selectedEntries = Object.entries(comboBuilderSelection).map(([fid, mult]) => ({ food: favoriteFoods.find((f) => f.id === fid), mult: toNum(mult, 1) })).filter((x) => x.food && x.mult > 0);
+      if (!selectedEntries.length) { preview.innerHTML = `<span class="text-violet-700/70 dark:text-violet-300/70">尚未選擇食物模組</span>`; return; }
+      let cal = 0, pro = 0, carb = 0, fat = 0; const names = [];
+      for (const { food, mult } of selectedEntries) { cal += toNum(food.calories) * mult; pro += toNum(food.protein) * mult; carb += toNum(food.carbs) * mult; fat += toNum(food.fat) * mult; names.push(`${food.name}×${mult}`); }
+      preview.innerHTML = `<div class="font-bold text-violet-800 dark:text-violet-200 truncate">${escapeHtml(names.join(" + "))}</div><div class="mt-0.5 text-[10px] font-semibold">🔥 ${round1(cal)} kcal ｜ P ${round1(pro)}g · C ${round1(carb)}g · F ${round1(fat)}g</div>`;
     }
 
     function renderCombosUI() {
@@ -1601,10 +1074,7 @@
       if (badge) badge.textContent = String(favoriteCombos.length);
       const listEl = document.getElementById("sidebar-combo-list");
       if (!listEl) return;
-      if (!favoriteCombos.length) {
-        listEl.innerHTML = `<div class="text-[11px] text-slate-400 py-2 text-center">尚未建立組合餐</div>`;
-        return;
-      }
+      if (!favoriteCombos.length) { listEl.innerHTML = `<div class="text-[11px] text-slate-400 py-2 text-center">尚未建立組合餐</div>`; return; }
       listEl.innerHTML = favoriteCombos.map((c) => `
         <div class="flex items-center justify-between gap-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 px-2.5 py-2">
           <div class="min-w-0">
@@ -1637,7 +1107,6 @@
         { label: "碳水化合物", icon: "🍚", cur: totals.carbs, tar: Math.max(1, toNum(userProfile.target_carbs, 370)), unit: "g", color: "#0d9488", isInt: false },
         { label: "脂肪", icon: "🥑", cur: totals.fat, tar: Math.max(1, toNum(userProfile.target_fat, 70)), unit: "g", color: "#eab308", isInt: false }
       ];
-
       grid.innerHTML = cards.map((c) => {
         const pct = (c.cur / c.tar) * 100;
         const barW = Math.min(100, Math.max(0, pct));
@@ -1646,21 +1115,15 @@
         const fillColor = isOver ? "#ef4444" : c.color;
         const curStr = c.isInt ? Math.round(c.cur) : c.cur.toFixed(1);
         const diffStr = c.isInt ? Math.round(Math.abs(diff)) : Math.abs(diff).toFixed(1);
-        const statusText = isOver ? `超標 ${diffStr} ${c.unit}` : `剩餘 ${diffStr} ${c.unit}`;
-        const statusColor = isOver ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400";
         return `
           <div class="rounded-2xl border border-[#e2e8f0] dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm hover:shadow transition">
             <div class="flex items-center justify-between mb-1.5">
               <span class="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200">${c.icon} ${c.label}</span>
               <span class="text-xs font-extrabold" style="color:${fillColor}">${Math.round(pct)}%</span>
             </div>
-            <div class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-2.5">
-              ${curStr} <span class="text-xs font-medium text-slate-400">/ ${Math.round(c.tar)} ${c.unit}</span>
-            </div>
-            <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden mb-2">
-              <div class="h-full rounded-full transition-all duration-300" style="width:${barW.toFixed(1)}%; background:${fillColor}"></div>
-            </div>
-            <div class="text-[11px] sm:text-xs font-bold ${statusColor}">${statusText}</div>
+            <div class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-2.5">${curStr} <span class="text-xs font-medium text-slate-400">/ ${Math.round(c.tar)} ${c.unit}</span></div>
+            <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden mb-2"><div class="h-full rounded-full transition-all duration-300" style="width:${barW.toFixed(1)}%; background:${fillColor}"></div></div>
+            <div class="text-[11px] sm:text-xs font-bold ${isOver ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400"}">${isOver ? `超標 ${diffStr} ${c.unit}` : `剩餘 ${diffStr} ${c.unit}`}</div>
           </div>
         `;
       }).join("");
@@ -1670,56 +1133,17 @@
       const container = document.getElementById("creatine-goal-card");
       if (!container) return;
       const done = Boolean(dailyCheckins?.[selectedDate]?.creatine);
-      if (done) {
-        container.innerHTML = `
-          <div class="rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/80 dark:bg-emerald-950/30 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5">
-              <span class="w-8 h-8 rounded-xl bg-emerald-500 text-white flex items-center justify-center text-sm font-bold shadow-sm">✓</span>
-              <div>
-                <div class="text-xs sm:text-sm font-extrabold text-emerald-900 dark:text-emerald-200">💊 每日肌酸目標：已完成服用</div>
-                <div class="text-[11px] text-emerald-700/80 dark:text-emerald-300/80">${selectedDate} 肌酸已打卡完成</div>
-              </div>
-            </div>
-            <button onclick="toggleCreatineCheckin()" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100/70 transition active:scale-95">取消勾選</button>
-          </div>
-        `;
-      } else {
-        container.innerHTML = `
-          <div class="rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/80 dark:bg-amber-950/25 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5">
-              <span class="w-8 h-8 rounded-xl bg-amber-400/20 text-amber-600 dark:text-amber-300 flex items-center justify-center text-base">💊</span>
-              <div>
-                <div class="text-xs sm:text-sm font-extrabold text-amber-950 dark:text-amber-200">每日肌酸目標：尚未確認</div>
-                <div class="text-[11px] text-amber-800/80 dark:text-amber-300/80">提醒自己 ${selectedDate} 記得補充肌酸</div>
-              </div>
-            </div>
-            <button onclick="toggleCreatineCheckin()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-white text-xs sm:text-sm font-bold shadow-sm active:scale-95 transition">✅ 確認已服用</button>
-          </div>
-        `;
-      }
+      container.innerHTML = done
+        ? `<div class="rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/80 dark:bg-emerald-950/30 px-4 py-3 flex flex-wrap items-center justify-between gap-3"><div class="flex items-center gap-2.5"><span class="w-8 h-8 rounded-xl bg-emerald-500 text-white flex items-center justify-center text-sm font-bold shadow-sm">✓</span><div><div class="text-xs sm:text-sm font-extrabold text-emerald-900 dark:text-emerald-200">💊 每日肌酸目標：已完成服用</div><div class="text-[11px] text-emerald-700/80 dark:text-emerald-300/80">${selectedDate} 肌酸已打卡完成</div></div></div><button onclick="toggleCreatineCheckin()" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100/70 transition active:scale-95">取消勾選</button></div>`
+        : `<div class="rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/80 dark:bg-amber-950/25 px-4 py-3 flex flex-wrap items-center justify-between gap-3"><div class="flex items-center gap-2.5"><span class="w-8 h-8 rounded-xl bg-amber-400/20 text-amber-600 dark:text-amber-300 flex items-center justify-center text-base">💊</span><div><div class="text-xs sm:text-sm font-extrabold text-amber-950 dark:text-amber-200">每日肌酸目標：尚未確認</div><div class="text-[11px] text-amber-800/80 dark:text-amber-300/80">提醒自己 ${selectedDate} 記得補充肌酸</div></div></div><button onclick="toggleCreatineCheckin()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-white text-xs sm:text-sm font-bold shadow-sm active:scale-95 transition">✅ 確認已服用</button></div>`;
     }
 
-    // ==========================================
-    // 7. iPod Cover Flow Top 10
-    // ==========================================
+    // Cover Flow
     function buildTop10QuickItems() {
       const items = [];
-      for (const c of favoriteCombos) {
-        const key = `combo:${c.name}`;
-        const stat = usageStats[key] || { count: 0, lastUsed: 0 };
-        items.push({ type: "combo", id: c.id, key, name: c.name, badge: "🧩 組合", count: toNum(stat.count), lastUsed: toNum(stat.lastUsed), priority: 1, data: c });
-      }
-      for (const f of favoriteFoods) {
-        const key = `fav:${f.name}`;
-        const stat = usageStats[key] || { count: 0, lastUsed: 0 };
-        items.push({ type: "fav", id: f.id, key, name: f.name, badge: "⭐ 單品", count: toNum(stat.count), lastUsed: toNum(stat.lastUsed), priority: 0, data: f });
-      }
-      items.sort((a, b) => {
-        if (b.count !== a.count) return b.count - a.count;
-        if (b.lastUsed !== a.lastUsed) return b.lastUsed - a.lastUsed;
-        if (b.priority !== a.priority) return b.priority - a.priority;
-        return a.name.localeCompare(b.name, "zh-Hant");
-      });
+      for (const c of favoriteCombos) { const stat = usageStats[`combo:${c.name}`] || { count: 0, lastUsed: 0 }; items.push({ type: "combo", id: c.id, name: c.name, badge: "🧩 組合", count: toNum(stat.count), lastUsed: toNum(stat.lastUsed), priority: 1 }); }
+      for (const f of favoriteFoods) { const stat = usageStats[`fav:${f.name}`] || { count: 0, lastUsed: 0 }; items.push({ type: "fav", id: f.id, name: f.name, badge: "⭐ 單品", count: toNum(stat.count), lastUsed: toNum(stat.lastUsed), priority: 0 }); }
+      items.sort((a, b) => (b.count - a.count) || (b.lastUsed - a.lastUsed) || (b.priority - a.priority) || a.name.localeCompare(b.name, "zh-Hant"));
       return items.slice(0, 10);
     }
 
@@ -1727,33 +1151,19 @@
       const track = document.getElementById("coverflow-track");
       if (!track) return;
       currentCarouselItems = buildTop10QuickItems();
-      if (!currentCarouselItems.length) {
-        track.innerHTML = `<div class="w-full text-center text-xs text-slate-400">請先從左側邊欄新增最愛食物或組合餐</div>`;
-        return;
-      }
+      if (!currentCarouselItems.length) { track.innerHTML = `<div class="w-full text-center text-xs text-slate-400">請先從左側邊欄新增最愛食物或組合餐</div>`; return; }
       if (activeCoverFlowIndex >= currentCarouselItems.length) activeCoverFlowIndex = 0;
-
-      track.innerHTML = currentCarouselItems.map((item, idx) => {
-        const isCombo = item.type === "combo";
-        const badgeStyle = isCombo
-          ? "bg-violet-100 dark:bg-violet-500/20 text-violet-700 dark:text-violet-300"
-          : "bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300";
-        return `
-          <button type="button" data-cf-index="${idx}" onclick="onCoverFlowCardClick(${idx}, '${item.type}', '${item.id}')" class="coverflow-card shrink-0 w-[176px] h-[112px] rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/90 p-3.5 text-left flex flex-col justify-between shadow-sm hover:border-emerald-400 focus:outline-none">
-            <div class="flex items-center justify-between gap-1">
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeStyle}">${item.badge}</span>
-              ${item.count > 0 ? `<span class="text-[10px] font-bold text-slate-400">${item.count}次</span>` : ""}
-            </div>
-            <div class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white leading-snug line-clamp-2">${escapeHtml(item.name)}</div>
-            <div class="cf-action-hint text-[10px] font-bold text-emerald-600 dark:text-emerald-400">點擊一鍵加入</div>
-          </button>
-        `;
-      }).join("");
-
-      requestAnimationFrame(() => {
-        scrollToCoverFlowIndex(activeCoverFlowIndex, false);
-        updateCoverFlowTransforms();
-      });
+      track.innerHTML = currentCarouselItems.map((item, idx) => `
+        <button type="button" data-cf-index="${idx}" onclick="onCoverFlowCardClick(${idx}, '${item.type}', '${item.id}')" class="coverflow-card shrink-0 w-[176px] h-[112px] rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/90 p-3.5 text-left flex flex-col justify-between shadow-sm hover:border-emerald-400 focus:outline-none">
+          <div class="flex items-center justify-between gap-1">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${item.type === "combo" ? "bg-violet-100 dark:bg-violet-500/20 text-violet-700 dark:text-violet-300" : "bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300"}">${item.badge}</span>
+            ${item.count > 0 ? `<span class="text-[10px] font-bold text-slate-400">${item.count}次</span>` : ""}
+          </div>
+          <div class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white leading-snug line-clamp-2">${escapeHtml(item.name)}</div>
+          <div class="cf-action-hint text-[10px] font-bold text-emerald-600 dark:text-emerald-400">點擊一鍵加入</div>
+        </button>
+      `).join("");
+      requestAnimationFrame(() => { scrollToCoverFlowIndex(activeCoverFlowIndex, false); updateCoverFlowTransforms(); });
     }
 
     function updateCoverFlowTransforms() {
@@ -1763,26 +1173,17 @@
       if (!cards.length) return;
       const trackRect = track.getBoundingClientRect();
       const centerX = trackRect.left + trackRect.width / 2;
-      let closestIdx = 0;
-      let minDist = Infinity;
-
+      let closestIdx = 0, minDist = Infinity;
       cards.forEach((card, idx) => {
         const rect = card.getBoundingClientRect();
         const cardCenter = rect.left + rect.width / 2;
         const offset = (cardCenter - centerX) / (rect.width + 12);
         const absOff = Math.min(2.5, Math.abs(offset));
-        if (Math.abs(cardCenter - centerX) < minDist) {
-          minDist = Math.abs(cardCenter - centerX);
-          closestIdx = idx;
-        }
-        const scale = Math.max(0.84, 1.04 - absOff * 0.14);
-        const rotateY = Math.max(-28, Math.min(28, -offset * 18));
-        const opacity = Math.max(0.45, 1 - absOff * 0.28);
-        card.style.transform = `scale(${scale.toFixed(3)}) rotateY(${rotateY.toFixed(1)}deg)`;
-        card.style.opacity = opacity.toFixed(2);
+        if (Math.abs(cardCenter - centerX) < minDist) { minDist = Math.abs(cardCenter - centerX); closestIdx = idx; }
+        card.style.transform = `scale(${Math.max(0.84, 1.04 - absOff * 0.14).toFixed(3)}) rotateY(${Math.max(-28, Math.min(28, -offset * 18)).toFixed(1)}deg)`;
+        card.style.opacity = Math.max(0.45, 1 - absOff * 0.28).toFixed(2);
         card.style.zIndex = String(Math.round(10 - absOff * 3));
       });
-
       activeCoverFlowIndex = closestIdx;
       cards.forEach((card, idx) => {
         const isActive = idx === closestIdx;
@@ -1804,99 +1205,52 @@
       const track = document.getElementById("coverflow-track");
       if (!track) return;
       const cards = track.querySelectorAll(".coverflow-card");
-      const clamped = Math.max(0, Math.min(cards.length - 1, index));
-      const target = cards[clamped];
+      const target = cards[Math.max(0, Math.min(cards.length - 1, index))];
       if (!target) return;
-      const left = target.offsetLeft - (track.clientWidth - target.clientWidth) / 2;
-      track.scrollTo({ left, behavior: smooth ? "smooth" : "auto" });
+      track.scrollTo({ left: target.offsetLeft - (track.clientWidth - target.clientWidth) / 2, behavior: smooth ? "smooth" : "auto" });
     }
 
     function bindCoverFlowEvents() {
       const track = document.getElementById("coverflow-track");
       if (!track) return;
       track.addEventListener("scroll", () => requestAnimationFrame(updateCoverFlowTransforms), { passive: true });
-      track.addEventListener("wheel", (e) => {
-        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-          e.preventDefault();
-          track.scrollLeft += e.deltaY;
-        }
-      }, { passive: false });
-      track.addEventListener("mousedown", (e) => {
-        cfIsDragging = true;
-        cfDidDrag = false;
-        cfStartX = e.pageX - track.offsetLeft;
-        cfStartScrollLeft = track.scrollLeft;
-        track.classList.add("is-dragging");
-      });
-      window.addEventListener("mousemove", (e) => {
-        if (!cfIsDragging) return;
-        const walk = (e.pageX - track.offsetLeft) - cfStartX;
-        if (Math.abs(walk) > 6) cfDidDrag = true;
-        track.scrollLeft = cfStartScrollLeft - walk;
-      });
-      window.addEventListener("mouseup", () => {
-        if (!cfIsDragging) return;
-        cfIsDragging = false;
-        track.classList.remove("is-dragging");
-        setTimeout(() => { cfDidDrag = false; }, 60);
-      });
+      track.addEventListener("wheel", (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); track.scrollLeft += e.deltaY; } }, { passive: false });
+      track.addEventListener("mousedown", (e) => { cfIsDragging = true; cfDidDrag = false; cfStartX = e.pageX - track.offsetLeft; cfStartScrollLeft = track.scrollLeft; track.classList.add("is-dragging"); });
+      window.addEventListener("mousemove", (e) => { if (!cfIsDragging) return; const walk = (e.pageX - track.offsetLeft) - cfStartX; if (Math.abs(walk) > 6) cfDidDrag = true; track.scrollLeft = cfStartScrollLeft - walk; });
+      window.addEventListener("mouseup", () => { if (!cfIsDragging) return; cfIsDragging = false; track.classList.remove("is-dragging"); setTimeout(() => { cfDidDrag = false; }, 60); });
     }
 
     window.stepCoverFlow = (dir) => scrollToCoverFlowIndex(activeCoverFlowIndex + dir, true);
-
-    window.onCoverFlowCardClick = async function (idx, type, id) {
+    window.onCoverFlowCardClick = async (idx, type, id) => {
       if (cfDidDrag) return;
-      if (idx !== activeCoverFlowIndex) {
-        scrollToCoverFlowIndex(idx, true);
-        return;
-      }
+      if (idx !== activeCoverFlowIndex) { scrollToCoverFlowIndex(idx, true); return; }
       const card = document.querySelector(`.coverflow-card[data-cf-index="${idx}"]`);
-      if (card) {
-        card.classList.remove("coverflow-pulse");
-        void card.offsetWidth;
-        card.classList.add("coverflow-pulse");
-      }
+      if (card) { card.classList.remove("coverflow-pulse"); void card.offsetWidth; card.classList.add("coverflow-pulse"); }
       if (type === "combo") {
         const combo = favoriteCombos.find((c) => c.id === id);
         if (!combo) return;
-        await createDailyLog({
-          date: selectedDate, timestamp: getTwTimeStr(), meal_name: combo.name,
-          calories: round1(combo.calories), protein: round1(combo.protein), carbs: round1(combo.carbs), fat: round1(combo.fat)
-        });
+        await createDailyLog({ date: selectedDate, timestamp: getTwTimeStr(), meal_name: combo.name, calories: round1(combo.calories), protein: round1(combo.protein), carbs: round1(combo.carbs), fat: round1(combo.fat) });
         await bumpUsageStat(`combo:${combo.name}`);
         showToast(`已快速記錄組合：${combo.name}`);
       } else {
         const fav = favoriteFoods.find((f) => f.id === id);
         if (!fav) return;
-        await createDailyLog({
-          date: selectedDate, timestamp: getTwTimeStr(), meal_name: fav.name,
-          calories: round1(fav.calories), protein: round1(fav.protein), carbs: round1(fav.carbs), fat: round1(fav.fat)
-        });
+        await createDailyLog({ date: selectedDate, timestamp: getTwTimeStr(), meal_name: fav.name, calories: round1(fav.calories), protein: round1(fav.protein), carbs: round1(fav.carbs), fat: round1(fav.fat) });
         await bumpUsageStat(`fav:${fav.name}`);
         showToast(`已快速記錄：${fav.name}`);
       }
     };
 
-    // ==========================================
-    // 8. 當日飲食明細與編輯
-    // ==========================================
+    // Daily Logs Table
     function renderDailyLogsTable() {
       const titleEl = document.getElementById("daily-log-title");
       const countEl = document.getElementById("daily-log-count");
       const tbody = document.getElementById("daily-logs-tbody");
       if (!tbody) return;
-
-      const logs = dailyLogs
-        .filter((l) => l.date === selectedDate)
-        .sort((a, b) => String(a.timestamp || "").localeCompare(String(b.timestamp || "")));
-
+      const logs = dailyLogs.filter((l) => l.date === selectedDate).sort((a, b) => String(a.timestamp || "").localeCompare(String(b.timestamp || "")));
       if (titleEl) titleEl.textContent = `📝 ${selectedDate} 飲食明細與手動修改`;
       if (countEl) countEl.textContent = `共 ${logs.length} 筆紀錄`;
-
-      if (!logs.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-xs text-slate-400">${selectedDate} 尚無飲食紀錄，可從上方 AI 聊天室、Cover Flow 或手動新增餐點開始記錄！</td></tr>`;
-        return;
-      }
+      if (!logs.length) { tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-xs text-slate-400">${selectedDate} 尚無飲食紀錄，可從上方 AI 聊天室、Cover Flow 或手動新增餐點開始記錄！</td></tr>`; return; }
 
       tbody.innerHTML = logs.map((log) => {
         const shortTime = String(log.timestamp || "00:00").slice(0, 5);
@@ -1909,12 +1263,7 @@
               <td class="py-2.5 px-2"><input id="edit-pro-${log.id}" type="number" step="0.5" value="${round1(log.protein)}" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-xs text-right font-bold focus:outline-none" /></td>
               <td class="py-2.5 px-2"><input id="edit-carb-${log.id}" type="number" step="0.5" value="${round1(log.carbs)}" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-xs text-right font-bold focus:outline-none" /></td>
               <td class="py-2.5 px-2"><input id="edit-fat-${log.id}" type="number" step="0.5" value="${round1(log.fat)}" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-xs text-right font-bold focus:outline-none" /></td>
-              <td class="py-2.5 px-4 text-center">
-                <div class="flex items-center justify-center gap-1">
-                  <button onclick="saveInlineEdit('${log.id}')" class="px-2 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500 transition">✓</button>
-                  <button onclick="cancelInlineEdit()" class="px-2 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-300 transition">✕</button>
-                </div>
-              </td>
+              <td class="py-2.5 px-4 text-center"><div class="flex items-center justify-center gap-1"><button onclick="saveInlineEdit('${log.id}')" class="px-2 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500 transition">✓</button><button onclick="cancelInlineEdit()" class="px-2 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-300 transition">✕</button></div></td>
             </tr>
           `;
         }
@@ -1930,36 +1279,23 @@
             <td class="py-3 px-3 text-right font-semibold text-[#2563eb]">${round1(log.protein).toFixed(1)}</td>
             <td class="py-3 px-3 text-right font-semibold text-[#0d9488]">${round1(log.carbs).toFixed(1)}</td>
             <td class="py-3 px-3 text-right font-semibold text-[#ca8a04] dark:text-[#eab308]">${round1(log.fat).toFixed(1)}</td>
-            <td class="py-3 px-4 text-center">
-              <div class="flex items-center justify-center gap-1">
-                ${starBtn}
-                <button onclick="startInlineEdit('${log.id}')" title="編輯" class="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition">✏️</button>
-                <button onclick="deleteDailyLog('${log.id}')" title="刪除" class="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition">🗑️</button>
-              </div>
-            </td>
+            <td class="py-3 px-4 text-center"><div class="flex items-center justify-center gap-1">${starBtn}<button onclick="startInlineEdit('${log.id}')" title="編輯" class="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition">✏️</button><button onclick="deleteDailyLog('${log.id}')" title="刪除" class="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition">🗑️</button></div></td>
           </tr>
         `;
       }).join("");
     }
 
-    window.addLogToFavorites = async function (id) {
+    window.addLogToFavorites = async (id) => {
       const log = dailyLogs.find((x) => x.id === id);
       if (!log) return;
       const cleanName = String(log.meal_name || "未命名食物").trim();
-      if (favoriteFoods.some((f) => String(f.name || "").trim() === cleanName)) {
-        showToast(`「${cleanName}」已在常用飲食庫中`, "info");
-        return;
-      }
-      await createFavoriteFood({
-        name: cleanName, portion: "1份",
-        calories: round1(log.calories), protein: round1(log.protein), carbs: round1(log.carbs), fat: round1(log.fat)
-      });
+      if (favoriteFoods.some((f) => String(f.name || "").trim() === cleanName)) { showToast(`「${cleanName}」已在常用飲食庫中`, "info"); return; }
+      await createFavoriteFood({ name: cleanName, portion: "1份", calories: round1(log.calories), protein: round1(log.protein), carbs: round1(log.carbs), fat: round1(log.fat) });
       showToast(`已一鍵加入常用飲食庫：${cleanName}`);
     };
-
     window.startInlineEdit = (id) => { editingLogId = id; renderDailyLogsTable(); };
     window.cancelInlineEdit = () => { editingLogId = null; renderDailyLogsTable(); };
-    window.saveInlineEdit = async function (id) {
+    window.saveInlineEdit = async (id) => {
       const name = document.getElementById(`edit-name-${id}`)?.value.trim() || "未命名餐點";
       const calories = round1(document.getElementById(`edit-cal-${id}`)?.value);
       const protein = round1(document.getElementById(`edit-pro-${id}`)?.value);
@@ -1969,50 +1305,32 @@
       await updateDailyLogEntry(id, { meal_name: name, calories, protein, carbs, fat });
       showToast("已更新飲食紀錄");
     };
-    window.deleteDailyLog = async function (id) {
-      await removeDailyLog(id);
-      showToast("已刪除該筆紀錄", "info");
-    };
+    window.deleteDailyLog = async (id) => { await removeDailyLog(id); showToast("已刪除該筆紀錄", "info"); };
 
-    // ==========================================
-    // 9. 歷史趨勢圖表
-    // ==========================================
-    window.renderHistorySection = function () {
+    // History Charts
+    window.renderHistorySection = () => {
       const days = parseInt(document.getElementById("history-range")?.value || "14", 10);
       const todayTw = getTwDateObj();
       const rows = [];
       for (let i = days - 1; i >= 0; i--) {
-        const d = new Date(todayTw);
-        d.setDate(d.getDate() - i);
+        const d = new Date(todayTw); d.setDate(d.getDate() - i);
         const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
         const t = getDayTotals(dateStr);
-        rows.push({
-          date: dateStr, shortDate: dateStr.slice(5), count: t.logs.length,
-          calories: t.calories, protein: t.protein, carbs: t.carbs, fat: t.fat,
-          creatine: Boolean(dailyCheckins?.[dateStr]?.creatine)
-        });
+        rows.push({ date: dateStr, shortDate: dateStr.slice(5), count: t.logs.length, calories: t.calories, protein: t.protein, carbs: t.carbs, fat: t.fat, creatine: Boolean(dailyCheckins?.[dateStr]?.creatine) });
       }
-
       const activeRows = rows.filter((r) => r.calories > 0);
       const activeDays = activeRows.length;
       const avg = (key) => (activeDays ? activeRows.reduce((s, r) => s + r[key], 0) / activeDays : 0);
 
       const kpiGrid = document.getElementById("history-kpi-grid");
       if (kpiGrid) {
-        const kpis = [
+        kpiGrid.innerHTML = [
           { title: "有紀錄天數", value: `${activeDays} / ${days} 天`, sub: `區間涵蓋 ${days} 日`, color: "text-slate-900 dark:text-white" },
           { title: "日均熱量", value: `${Math.round(avg("calories"))} kcal`, sub: `目標 ${userProfile.target_calories} kcal`, color: "text-[#f97316]" },
           { title: "日均蛋白質", value: `${avg("protein").toFixed(1)} g`, sub: `目標 ${userProfile.target_protein} g`, color: "text-[#2563eb]" },
           { title: "日均碳水", value: `${avg("carbs").toFixed(1)} g`, sub: `目標 ${userProfile.target_carbs} g`, color: "text-[#0d9488]" },
           { title: "日均脂肪", value: `${avg("fat").toFixed(1)} g`, sub: `目標 ${userProfile.target_fat} g`, color: "text-[#ca8a04] dark:text-[#eab308]" }
-        ];
-        kpiGrid.innerHTML = kpis.map((k) => `
-          <div class="rounded-2xl border border-[#e2e8f0] dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3">
-            <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">${k.title}</div>
-            <div class="text-base sm:text-lg font-extrabold mt-0.5 ${k.color}">${k.value}</div>
-            <div class="text-[10px] text-slate-400 mt-0.5">${k.sub}</div>
-          </div>
-        `).join("");
+        ].map((k) => `<div class="rounded-2xl border border-[#e2e8f0] dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3"><div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">${k.title}</div><div class="text-base sm:text-lg font-extrabold mt-0.5 ${k.color}">${k.value}</div><div class="text-[10px] text-slate-400 mt-0.5">${k.sub}</div></div>`).join("");
       }
 
       const histTbody = document.getElementById("history-table-tbody");
@@ -2048,14 +1366,7 @@
               { type: "line", label: "目標熱量", data: rows.map(() => toNum(userProfile.target_calories, 2750)), borderColor: "#dc2626", borderDash: [5, 5], borderWidth: 2, pointRadius: 0, fill: false }
             ]
           },
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: {
-              x: { ticks: { color: textColor, font: { size: 10 } }, grid: { display: false } },
-              y: { beginAtZero: true, ticks: { color: textColor, font: { size: 10 } }, grid: { color: gridColor } }
-            }
-          }
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: textColor, font: { size: 10 } }, grid: { display: false } }, y: { beginAtZero: true, ticks: { color: textColor, font: { size: 10 } }, grid: { color: gridColor } } } }
         });
       }
 
@@ -2072,21 +1383,12 @@
               { label: "脂肪 (g)", data: rows.map((r) => r.fat), borderColor: "#eab308", backgroundColor: "#eab308", tension: 0.3, borderWidth: 2.2, pointRadius: 2.5 }
             ]
           },
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            plugins: { legend: { position: "bottom", labels: { color: textColor, boxWidth: 10, font: { size: 11 } } } },
-            scales: {
-              x: { ticks: { color: textColor, font: { size: 10 } }, grid: { display: false } },
-              y: { beginAtZero: true, ticks: { color: textColor, font: { size: 10 } }, grid: { color: gridColor } }
-            }
-          }
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { color: textColor, boxWidth: 10, font: { size: 11 } } } }, scales: { x: { ticks: { color: textColor, font: { size: 10 } }, grid: { display: false } }, y: { beginAtZero: true, ticks: { color: textColor, font: { size: 10 } }, grid: { color: gridColor } } } }
         });
       }
     };
 
-    // ==========================================
-    // 10. AI 飲食分析聊天室
-    // ==========================================
+    // AI Chat
     function renderChatMessages() {
       const wrapper = document.getElementById("chat-thread-wrapper");
       const box = document.getElementById("chat-messages-box");
@@ -2094,16 +1396,12 @@
       const confirmBar = document.getElementById("pending-confirm-bar");
       const confirmSummary = document.getElementById("pending-confirm-summary");
       const confirmLabel = document.getElementById("btn-confirm-log-label");
-
       const isActive = chatMessages.length > 0 || isAiThinking;
       if (wrapper) {
-        wrapper.classList.toggle("max-h-0", !isActive);
-        wrapper.classList.toggle("opacity-0", !isActive);
-        wrapper.classList.toggle("max-h-[520px]", isActive);
-        wrapper.classList.toggle("opacity-100", isActive);
+        wrapper.classList.toggle("max-h-0", !isActive); wrapper.classList.toggle("opacity-0", !isActive);
+        wrapper.classList.toggle("max-h-[520px]", isActive); wrapper.classList.toggle("opacity-100", isActive);
       }
       if (resetBtn) resetBtn.classList.toggle("hidden", !isActive);
-
       if (box) {
         const html = chatMessages.map((m) => {
           const isUser = m.role === "user";
@@ -2111,162 +1409,88 @@
           let macroBox = "";
           if (!isUser && m.status === "complete" && m.food_data) {
             const fd = m.food_data;
-            macroBox = `
-              <div class="mt-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 px-3 py-2 text-xs">
-                <div class="font-extrabold text-emerald-900 dark:text-emerald-200">📋 ${escapeHtml(fd.meal_name || "餐點估算")}</div>
-                <div class="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-bold">
-                  <span class="text-[#f97316]">🔥 ${round1(fd.calories)} kcal</span>
-                  <span class="text-[#2563eb]">🥩 P ${round1(fd.protein)}g</span>
-                  <span class="text-[#0d9488]">🍚 C ${round1(fd.carbs)}g</span>
-                  <span class="text-[#ca8a04] dark:text-[#eab308]">🥑 F ${round1(fd.fat)}g</span>
-                </div>
-              </div>
-            `;
+            macroBox = `<div class="mt-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 px-3 py-2 text-xs"><div class="font-extrabold text-emerald-900 dark:text-emerald-200">📋 ${escapeHtml(fd.meal_name || "餐點估算")}</div><div class="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-bold"><span class="text-[#f97316]">🔥 ${round1(fd.calories)} kcal</span><span class="text-[#2563eb]">🥩 P ${round1(fd.protein)}g</span><span class="text-[#0d9488]">🍚 C ${round1(fd.carbs)}g</span><span class="text-[#ca8a04] dark:text-[#eab308]">🥑 F ${round1(fd.fat)}g</span></div></div>`;
           }
-          return `
-            <div class="flex ${isUser ? "justify-end" : "justify-start"}">
-              <div class="max-w-[88%] sm:max-w-[78%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed shadow-sm ${isUser ? "bg-emerald-600 text-white rounded-br-md" : "bg-white dark:bg-slate-900 border border-[#e2e8f0] dark:border-slate-800 text-slate-800 dark:text-slate-100 rounded-bl-md"}">
-                ${imgsHtml ? `<div class="flex flex-wrap gap-2 mb-2">${imgsHtml}</div>` : ""}
-                <div class="whitespace-pre-wrap">${escapeHtml(m.content)}</div>
-                ${macroBox}
-              </div>
-            </div>
-          `;
+          return `<div class="flex ${isUser ? "justify-end" : "justify-start"}"><div class="max-w-[88%] sm:max-w-[78%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed shadow-sm ${isUser ? "bg-emerald-600 text-white rounded-br-md" : "bg-white dark:bg-slate-900 border border-[#e2e8f0] dark:border-slate-800 text-slate-800 dark:text-slate-100 rounded-bl-md"}">${imgsHtml ? `<div class="flex flex-wrap gap-2 mb-2">${imgsHtml}</div>` : ""}<div class="whitespace-pre-wrap">${escapeHtml(m.content)}</div>${macroBox}</div></div>`;
         }).join("");
-
-        const thinkingHtml = isAiThinking
-          ? `<div class="flex justify-start"><div class="rounded-2xl rounded-bl-md px-4 py-3 bg-white dark:bg-slate-900 border border-[#e2e8f0] dark:border-slate-800 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500 dot-1"></span><span class="w-2 h-2 rounded-full bg-emerald-500 dot-2"></span><span class="w-2 h-2 rounded-full bg-emerald-500 dot-3"></span><span class="ml-1.5 text-xs text-slate-400 font-semibold">AI 正在分析餐點營養...</span></div></div>`
-          : "";
-
+        const thinkingHtml = isAiThinking ? `<div class="flex justify-start"><div class="rounded-2xl rounded-bl-md px-4 py-3 bg-white dark:bg-slate-900 border border-[#e2e8f0] dark:border-slate-800 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500 dot-1"></span><span class="w-2 h-2 rounded-full bg-emerald-500 dot-2"></span><span class="w-2 h-2 rounded-full bg-emerald-500 dot-3"></span><span class="ml-1.5 text-xs text-slate-400 font-semibold">AI 正在分析餐點營養...</span></div></div>` : "";
         box.innerHTML = html + thinkingHtml;
         box.scrollTop = box.scrollHeight;
       }
-
       if (confirmBar) {
         if (pendingFoodData && !isAiThinking) {
           confirmBar.classList.remove("hidden");
           if (confirmSummary) confirmSummary.textContent = `準備寫入 ${selectedDate}：${pendingFoodData.meal_name}（${Math.round(toNum(pendingFoodData.calories))} kcal｜P ${round1(pendingFoodData.protein)}g）`;
           if (confirmLabel) confirmLabel.textContent = `✅ 確認寫入 ${selectedDate} 紀錄`;
-        } else {
-          confirmBar.classList.add("hidden");
-        }
+        } else { confirmBar.classList.add("hidden"); }
       }
     }
 
     function renderStagedChatImages() {
       const box = document.getElementById("chat-staged-images");
       if (!box) return;
-      if (!stagedChatImages.length) {
-        box.classList.add("hidden");
-        box.innerHTML = "";
-        return;
-      }
+      if (!stagedChatImages.length) { box.classList.add("hidden"); box.innerHTML = ""; return; }
       box.classList.remove("hidden");
-      box.innerHTML = stagedChatImages.map((img, idx) => `
-        <div class="relative group">
-          <img src="${img.dataUrl}" alt="待上傳餐點" class="w-16 h-16 object-cover rounded-xl border border-slate-200 dark:border-slate-700" />
-          <button onclick="removeStagedImage(${idx})" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-slate-900 text-white text-[10px] font-bold flex items-center justify-center shadow">✕</button>
-        </div>
-      `).join("");
+      box.innerHTML = stagedChatImages.map((img, idx) => `<div class="relative group"><img src="${img.dataUrl}" alt="待上傳餐點" class="w-16 h-16 object-cover rounded-xl border border-slate-200 dark:border-slate-700" /><button onclick="removeStagedImage(${idx})" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-slate-900 text-white text-[10px] font-bold flex items-center justify-center shadow">✕</button></div>`).join("");
     }
 
-    window.onChatImagesSelected = async function (event) {
-      const files = Array.from(event.target.files || []);
-      for (const file of files) {
+    window.onChatImagesSelected = async (event) => {
+      for (const file of Array.from(event.target.files || [])) {
         if (stagedChatImages.length >= 3) break;
-        try {
-          stagedChatImages.push(await compressImageFile(file, 800, 0.78));
-        } catch (err) {
-          showToast(err.message, "error");
-        }
+        try { stagedChatImages.push(await compressImageFile(file, 800, 0.78)); } catch (err) { showToast(err.message, "error"); }
       }
       event.target.value = "";
       renderStagedChatImages();
     };
-
     window.removeStagedImage = (idx) => { stagedChatImages.splice(idx, 1); renderStagedChatImages(); };
-
-    window.handleChatPaste = async function (event) {
+    window.handleChatPaste = async (event) => {
       const imgItems = Array.from(event.clipboardData?.items || []).filter((i) => i.type && i.type.startsWith("image/"));
       if (!imgItems.length) return;
       event.preventDefault();
       for (const item of imgItems) {
         if (stagedChatImages.length >= 3) break;
         const file = item.getAsFile();
-        if (file) {
-          try { stagedChatImages.push(await compressImageFile(file, 800, 0.78)); }
-          catch (err) { showToast(err.message, "error"); }
-        }
+        if (file) { try { stagedChatImages.push(await compressImageFile(file, 800, 0.78)); } catch (err) { showToast(err.message, "error"); } }
       }
       renderStagedChatImages();
     };
-
     window.autoResizeTextarea = (el) => { el.style.height = "auto"; el.style.height = `${Math.min(96, el.scrollHeight)}px`; };
     window.handleChatKeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); window.sendChatMessage(); } };
+    window.resetChat = () => { chatMessages = []; stagedChatImages = []; pendingFoodData = null; isAiThinking = false; renderStagedChatImages(); renderChatMessages(); };
 
-    window.resetChat = function () {
-      chatMessages = [];
-      stagedChatImages = [];
-      pendingFoodData = null;
-      isAiThinking = false;
-      renderStagedChatImages();
-      renderChatMessages();
-    };
-
-    window.sendChatMessage = async function () {
+    window.sendChatMessage = async () => {
       if (isAiThinking) return;
       const input = document.getElementById("chat-text-input");
       const text = (input?.value || "").trim();
       const images = [...stagedChatImages];
-      if (!text && !images.length) {
-        showToast("請輸入文字或上傳餐點照片", "info");
-        return;
-      }
+      if (!text && !images.length) { showToast("請輸入文字或上傳餐點照片", "info"); return; }
 
       chatMessages.push({ role: "user", content: text || "請幫我分析照片中的餐點份量與營養價值。", images });
       if (input) { input.value = ""; input.style.height = "auto"; }
-      stagedChatImages = [];
-      renderStagedChatImages();
-      isAiThinking = true;
-      renderChatMessages();
+      stagedChatImages = []; renderStagedChatImages();
+      isAiThinking = true; renderChatMessages();
 
       try {
-        const favContext = favoriteFoods.length
-          ? favoriteFoods.map((f) => `- ${f.name} (${f.portion || "1份"}): ${f.calories} kcal, P ${f.protein}g, C ${f.carbs}g, F ${f.fat}g`).join("\n")
-          : "（目前無最愛食物）";
-        const comboContext = favoriteCombos.length
-          ? favoriteCombos.map((c) => `- [組合] ${c.name}: ${c.calories} kcal, P ${c.protein}g, C ${c.carbs}g, F ${c.fat}g`).join("\n")
-          : "（目前無組合餐）";
-
+        const favContext = favoriteFoods.length ? favoriteFoods.map((f) => `- ${f.name} (${f.portion || "1份"}): ${f.calories} kcal, P ${f.protein}g, C ${f.carbs}g, F ${f.fat}g`).join("\n") : "（目前無最愛食物）";
+        const comboContext = favoriteCombos.length ? favoriteCombos.map((c) => `- [組合] ${c.name}: ${c.calories} kcal, P ${c.protein}g, C ${c.carbs}g, F ${c.fat}g`).join("\n") : "（目前無組合餐）";
         const systemInstruction = `你是一位專屬於使用者的 AI 飲食控制與營養分析助手。
-使用者的「我的最愛食物庫」如下：
-${favContext}
-
-使用者的「常吃組合餐」如下：
-${comboContext}
-
+使用者的「我的最愛食物庫」如下：\n${favContext}\n
+使用者的「常吃組合餐」如下：\n${comboContext}\n
 【規則】：
 1. 若使用者提到「常吃的」、「常喝的」或名稱與最愛食物庫／組合餐高度相似，請優先採用上述精確數值並依比例換算。
 2. 若資訊已足以合理估算，請將 status 設為 "complete"，並在 message 列出各項食材明細與總結，food_data 填入總和。
 3. 僅在關鍵資訊嚴重不明且大幅影響熱量時，將 status 設為 "clarification_needed" 並提出 1~2 個簡短問題。
-4. 嚴格回傳 JSON：
-{"status":"clarification_needed 或 complete","message":"繁體中文回覆","food_data":{"meal_name":"餐點名稱摘要","calories":0,"protein":0,"carbs":0,"fat":0}}`;
+4. 嚴格回傳 JSON：{"status":"clarification_needed 或 complete","message":"繁體中文回覆","food_data":{"meal_name":"餐點名稱摘要","calories":0,"protein":0,"carbs":0,"fat":0}}`;
 
         const parts = [];
-        for (const img of chatMessages.flatMap((m) => m.images || []).slice(-3)) {
-          parts.push({ inlineData: { mimeType: img.mimeType, data: img.base64 } });
-        }
-        const logText = chatMessages.map((m) => `${m.role === "user" ? "使用者" : "AI"}: ${m.content}`).join("\n");
-        parts.push({ text: `以下是對話紀錄：\n${logText}\n\n請依規則輸出嚴格 JSON：` });
+        for (const img of chatMessages.flatMap((m) => m.images || []).slice(-3)) parts.push({ inlineData: { mimeType: img.mimeType, data: img.base64 } });
+        parts.push({ text: `以下是對話紀錄：\n${chatMessages.map((m) => `${m.role === "user" ? "使用者" : "AI"}: ${m.content}`).join("\n")}\n\n請依規則輸出嚴格 JSON：` });
 
         const res = await callGeminiAPI({ parts, systemInstruction });
         const fd = res.food_data || {};
-        const protein = round1(fd.protein);
-        const carbs = round1(fd.carbs);
-        const fat = round1(fd.fat);
+        const protein = round1(fd.protein), carbs = round1(fd.carbs), fat = round1(fd.fat);
         let calories = round1(fd.calories);
         if (calories <= 0 && (protein > 0 || carbs > 0 || fat > 0)) calories = calcMacrosCalories(protein, carbs, fat);
-
         const normalizedFood = { meal_name: String(fd.meal_name || "AI 分析餐點").trim(), calories, protein, carbs, fat };
         const status = res.status === "clarification_needed" ? "clarification_needed" : "complete";
         chatMessages.push({ role: "assistant", content: String(res.message || "已完成分析。"), status, food_data: normalizedFood });
@@ -2274,34 +1498,19 @@ ${comboContext}
       } catch (err) {
         chatMessages.push({ role: "assistant", content: `⚠️ 分析失敗：${err.message}`, status: "error" });
         pendingFoodData = null;
-      } finally {
-        isAiThinking = false;
-        renderChatMessages();
-      }
+      } finally { isAiThinking = false; renderChatMessages(); }
     };
 
-    window.confirmPendingFoodLog = async function () {
+    window.confirmPendingFoodLog = async () => {
       if (!pendingFoodData) return;
-      await createDailyLog({
-        date: selectedDate, timestamp: getTwTimeStr(),
-        meal_name: pendingFoodData.meal_name, calories: round1(pendingFoodData.calories),
-        protein: round1(pendingFoodData.protein), carbs: round1(pendingFoodData.carbs), fat: round1(pendingFoodData.fat)
-      });
+      await createDailyLog({ date: selectedDate, timestamp: getTwTimeStr(), meal_name: pendingFoodData.meal_name, calories: round1(pendingFoodData.calories), protein: round1(pendingFoodData.protein), carbs: round1(pendingFoodData.carbs), fat: round1(pendingFoodData.fat) });
       showToast(`已寫入紀錄：${pendingFoodData.meal_name}`);
       window.resetChat();
     };
 
-    // ==========================================
-    // 11. 側邊欄與按鈕互動
-    // ==========================================
-    window.openMobileSidebar = () => {
-      document.getElementById("app-sidebar")?.classList.remove("-translate-x-full");
-      document.getElementById("sidebar-backdrop")?.classList.remove("hidden");
-    };
-    window.closeMobileSidebar = () => {
-      document.getElementById("app-sidebar")?.classList.add("-translate-x-full");
-      document.getElementById("sidebar-backdrop")?.classList.add("hidden");
-    };
+    // Sidebar & Controls
+    window.openMobileSidebar = () => { document.getElementById("app-sidebar")?.classList.remove("-translate-x-full"); document.getElementById("sidebar-backdrop")?.classList.remove("hidden"); };
+    window.closeMobileSidebar = () => { document.getElementById("app-sidebar")?.classList.add("-translate-x-full"); document.getElementById("sidebar-backdrop")?.classList.add("hidden"); };
     window.toggleDesktopSidebar = () => {
       const sidebar = document.getElementById("app-sidebar");
       const expandBtn = document.getElementById("btn-expand-desktop-sidebar");
@@ -2324,9 +1533,235 @@ ${comboContext}
       document.querySelectorAll(".theme-icon").forEach((el) => { el.textContent = isDark ? "☀️" : "🌙"; });
       renderHistorySection();
     };
-    window.onDatePickerChange = () => {
-      const val = document.getElementById("date-picker")?.value;
-      if (val) { selectedDate = val; editingLogId = null; renderMacroCards(); renderCreatineCard(); renderDailyLogsTable(); renderChatMessages(); }
-    };
+    window.onDatePickerChange = () => { const val = document.getElementById("date-picker")?.value; if (val) { selectedDate = val; editingLogId = null; renderMacroCards(); renderCreatineCard(); renderDailyLogsTable(); renderChatMessages(); } };
     window.shiftDate = (deltaDays) => {
-      const [y, m, d] = selectedDate.split("-
+      const [y, m, d] = selectedDate.split("-").map(Number);
+      const dt = new Date(y, m - 1, d + deltaDays);
+      selectedDate = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+      const picker = document.getElementById("date-picker");
+      if (picker) picker.value = selectedDate;
+      editingLogId = null; renderMacroCards(); renderCreatineCard(); renderDailyLogsTable(); renderChatMessages();
+    };
+    window.goToToday = () => {
+      selectedDate = getTwTodayStr();
+      const picker = document.getElementById("date-picker");
+      if (picker) picker.value = selectedDate;
+      editingLogId = null; renderMacroCards(); renderCreatineCard(); renderDailyLogsTable(); renderChatMessages();
+    };
+    window.toggleCreatineCheckin = async () => {
+      const cur = Boolean(dailyCheckins?.[selectedDate]?.creatine);
+      dailyCheckins[selectedDate] = { ...(dailyCheckins[selectedDate] || {}), creatine: !cur };
+      await saveCheckinsToStore();
+      showToast(!cur ? `${selectedDate} 肌酸已確認服用！` : "已取消今日肌酸勾選", !cur ? "success" : "info");
+    };
+
+    window.onInbodyFileSelected = async (event) => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        const compressed = await compressImageFile(file, 1280, 0.82);
+        stagedInbodyBase64 = compressed.base64; stagedInbodyMime = compressed.mimeType;
+        document.getElementById("inbody-preview-img").src = compressed.dataUrl;
+        document.getElementById("inbody-preview-wrap").classList.remove("hidden");
+      } catch (err) { showToast(err.message, "error"); }
+    };
+
+    window.analyzeInbodyWithAI = async () => {
+      if (!stagedInbodyBase64) { showToast("請先選擇一張 InBody 報告照片", "info"); return; }
+      const btn = document.getElementById("btn-analyze-inbody"), label = document.getElementById("btn-analyze-inbody-text");
+      const goalType = document.getElementById("prof-goal")?.value || "增肌", activity = document.getElementById("prof-activity")?.value || "";
+      if (btn) btn.disabled = true; if (label) label.textContent = "AI 判讀中...";
+      try {
+        const res = await callGeminiAPI({
+          parts: [
+            { inlineData: { mimeType: stagedInbodyMime, data: stagedInbodyBase64 } },
+            { text: `請讀取這張 InBody 報告照片的體重(weight)、骨骼肌重(smm)、體脂率(bfp)、基礎代謝率(bmr)，並依據目標「${goalType}」與活動量「${activity}」推算每日熱量與三大營養素目標。回傳嚴格 JSON：{"weight":0,"smm":0,"bfp":0,"bmr":0,"target_calories":0,"target_protein":0,"target_carbs":0,"target_fat":0,"ai_advice":"繁體中文60-100字配置理由"}` }
+          ]
+        });
+        await saveProfileToStore({
+          goal_type: goalType, activity_level: activity,
+          weight: toNum(res.weight, userProfile.weight), smm: toNum(res.smm, userProfile.smm),
+          bfp: toNum(res.bfp, userProfile.bfp), bmr: Math.round(toNum(res.bmr, userProfile.bmr)),
+          target_calories: Math.round(toNum(res.target_calories, userProfile.target_calories)),
+          target_protein: Math.round(toNum(res.target_protein, userProfile.target_protein)),
+          target_carbs: Math.round(toNum(res.target_carbs, userProfile.target_carbs)),
+          target_fat: Math.round(toNum(res.target_fat, userProfile.target_fat)),
+          ai_advice: String(res.ai_advice || "")
+        });
+        showToast("InBody 分析完成，已更新每日營養目標！");
+      } catch (err) { showToast(`InBody 分析失敗：${err.message}`, "error"); }
+      finally { if (btn) btn.disabled = false; if (label) label.textContent = "AI 分析 InBody 並更新目標"; }
+    };
+
+    window.saveProfileManual = async () => {
+      await saveProfileToStore({
+        goal_type: document.getElementById("prof-goal")?.value || "增肌",
+        activity_level: document.getElementById("prof-activity")?.value || "",
+        weight: toNum(document.getElementById("prof-weight")?.value, 75),
+        smm: toNum(document.getElementById("prof-smm")?.value, 36.2),
+        bfp: toNum(document.getElementById("prof-bfp")?.value, 14.8),
+        bmr: Math.round(toNum(document.getElementById("prof-bmr")?.value, 1750)),
+        target_calories: Math.round(toNum(document.getElementById("prof-cal")?.value, 2750)),
+        target_protein: Math.round(toNum(document.getElementById("prof-pro")?.value, 160)),
+        target_carbs: Math.round(toNum(document.getElementById("prof-carb")?.value, 370)),
+        target_fat: Math.round(toNum(document.getElementById("prof-fat")?.value, 70))
+      });
+      showToast("已儲存身體數據與每日目標");
+    };
+
+    window.onNewFavMacroInput = () => {
+      if (window.favCalManuallyEdited) return;
+      const calEl = document.getElementById("new-fav-cal");
+      if (calEl) calEl.value = calcMacrosCalories(document.getElementById("new-fav-pro")?.value, document.getElementById("new-fav-carb")?.value, document.getElementById("new-fav-fat")?.value);
+    };
+    window.addFavoriteFood = async () => {
+      const nameEl = document.getElementById("new-fav-name");
+      const name = (nameEl?.value || "").trim();
+      if (!name) { showToast("請輸入食物名稱", "info"); return; }
+      const protein = round1(document.getElementById("new-fav-pro")?.value), carbs = round1(document.getElementById("new-fav-carb")?.value), fat = round1(document.getElementById("new-fav-fat")?.value);
+      const calEl = document.getElementById("new-fav-cal");
+      const calories = calEl?.value !== "" ? round1(calEl.value) : calcMacrosCalories(protein, carbs, fat);
+      await createFavoriteFood({ name, portion: (document.getElementById("new-fav-portion")?.value || "1份").trim(), calories, protein, carbs, fat });
+      ["new-fav-name", "new-fav-pro", "new-fav-carb", "new-fav-fat", "new-fav-cal"].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
+      document.getElementById("new-fav-portion").value = "1份";
+      window.favCalManuallyEdited = false;
+      showToast(`已新增最愛食物：${name}`);
+    };
+    window.deleteFavoriteFood = async (id) => { delete comboBuilderSelection[id]; await removeFavoriteFood(id); showToast("已刪除最愛食物", "info"); };
+    window.toggleComboBuilderItem = (foodId, checked) => { if (checked) comboBuilderSelection[foodId] = 1; else delete comboBuilderSelection[foodId]; renderComboBuilderItems(); };
+    window.updateComboBuilderMult = (foodId, val) => { comboBuilderSelection[foodId] = Math.max(0.1, toNum(val, 1)); updateComboBuilderPreview(); };
+    window.saveFavoriteCombo = async () => {
+      const nameEl = document.getElementById("new-combo-name"), name = (nameEl?.value || "").trim();
+      const items = Object.entries(comboBuilderSelection).map(([fid, mult]) => {
+        const f = favoriteFoods.find((x) => x.id === fid); if (!f) return null;
+        const m = toNum(mult, 1);
+        return { foodId: f.id, name: f.name, portion: f.portion || "1份", multiplier: m, calories: round1(f.calories * m), protein: round1(f.protein * m), carbs: round1(f.carbs * m), fat: round1(f.fat * m) };
+      }).filter(Boolean);
+      if (!name) { showToast("請輸入組合餐名稱", "info"); return; }
+      if (!items.length) { showToast("請至少勾選一項常吃食物", "info"); return; }
+      await createFavoriteCombo({ name, items, calories: round1(items.reduce((s, x) => s + x.calories, 0)), protein: round1(items.reduce((s, x) => s + x.protein, 0)), carbs: round1(items.reduce((s, x) => s + x.carbs, 0)), fat: round1(items.reduce((s, x) => s + x.fat, 0)) });
+      if (nameEl) nameEl.value = ""; comboBuilderSelection = {}; renderComboBuilderItems(); showToast(`已建立組合餐：${name}`);
+    };
+    window.deleteFavoriteCombo = async (id) => { await removeFavoriteCombo(id); showToast("已刪除組合餐", "info"); };
+
+    window.openManualModal = () => {
+      window.manualCalEdited = false;
+      ["manual-name", "manual-pro", "manual-carb", "manual-fat", "manual-cal"].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
+      const m = document.getElementById("manual-modal"); m?.classList.remove("hidden"); m?.classList.add("flex");
+      document.getElementById("manual-name")?.focus();
+    };
+    window.closeManualModal = () => { const m = document.getElementById("manual-modal"); m?.classList.add("hidden"); m?.classList.remove("flex"); };
+    window.onManualMacroInput = () => {
+      if (window.manualCalEdited) return;
+      const calEl = document.getElementById("manual-cal");
+      if (calEl) calEl.value = calcMacrosCalories(document.getElementById("manual-pro")?.value, document.getElementById("manual-carb")?.value, document.getElementById("manual-fat")?.value);
+    };
+    window.addManualMeal = async () => {
+      const name = (document.getElementById("manual-name")?.value || "").trim() || "手動紀錄餐點";
+      const protein = round1(document.getElementById("manual-pro")?.value), carbs = round1(document.getElementById("manual-carb")?.value), fat = round1(document.getElementById("manual-fat")?.value);
+      const calInput = document.getElementById("manual-cal")?.value;
+      const calories = calInput !== "" ? round1(calInput) : calcMacrosCalories(protein, carbs, fat);
+      await createDailyLog({ date: selectedDate, timestamp: getTwTimeStr(), meal_name: name, calories, protein, carbs, fat });
+      window.closeManualModal(); showToast(`已新增餐點：${name}`);
+    };
+
+    // Recommender Modal
+    window.openRecommenderModal = () => {
+      const totals = getDayTotals(selectedDate);
+      const bar = document.getElementById("rec-remaining-bar");
+      if (bar) bar.innerHTML = [
+        { label: "剩餘熱量", val: `${Math.round(toNum(userProfile.target_calories, 2750) - totals.calories)} kcal`, color: "text-[#f97316]" },
+        { label: "剩餘蛋白質", val: `${round1(toNum(userProfile.target_protein, 160) - totals.protein)} g`, color: "text-[#2563eb]" },
+        { label: "剩餘碳水", val: `${round1(toNum(userProfile.target_carbs, 370) - totals.carbs)} g`, color: "text-[#0d9488]" },
+        { label: "剩餘脂肪", val: `${round1(toNum(userProfile.target_fat, 70) - totals.fat)} g`, color: "text-[#ca8a04] dark:text-[#eab308]" }
+      ].map((i) => `<div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2"><div class="text-[10px] font-semibold text-slate-400">${i.label}</div><div class="text-sm font-extrabold ${i.color}">${i.val}</div></div>`).join("");
+      const m = document.getElementById("recommender-modal"); m?.classList.remove("hidden"); m?.classList.add("flex");
+    };
+    window.closeRecommenderModal = () => { const m = document.getElementById("recommender-modal"); m?.classList.add("hidden"); m?.classList.remove("flex"); };
+    window.selectRecScenario = (btn) => {
+      selectedRecScenario = btn.dataset.scenario || "超商搭配 (7-11/全家)";
+      document.querySelectorAll(".rec-chip").forEach((el) => {
+        const active = el === btn;
+        el.className = `rec-chip px-3 py-1.5 rounded-xl text-xs font-bold border transition active:scale-95 ${active ? "bg-indigo-600 text-white border-indigo-600 shadow-sm" : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-indigo-400"}`;
+      });
+    };
+    window.generateMealRecommendations = async () => {
+      const btn = document.getElementById("btn-generate-recs"), area = document.getElementById("rec-results-area");
+      const pref = (document.getElementById("rec-preference-input")?.value || "").trim();
+      const totals = getDayTotals(selectedDate);
+      const remCal = Math.round(toNum(userProfile.target_calories, 2750) - totals.calories);
+      const remPro = round1(toNum(userProfile.target_protein, 160) - totals.protein);
+      const remCarb = round1(toNum(userProfile.target_carbs, 370) - totals.carbs);
+      const remFat = round1(toNum(userProfile.target_fat, 70) - totals.fat);
+      if (btn) btn.disabled = true;
+      if (area) area.innerHTML = `<div class="rounded-2xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/60 dark:bg-indigo-950/30 p-6 text-center text-xs font-bold text-indigo-700 dark:text-indigo-300">✨ AI 正在為你配對 3 個台灣實際餐點方案...</div>`;
+      try {
+        const favSummary = favoriteFoods.map((f) => `${f.name}(${f.calories}kcal/P${f.protein})`).join("、");
+        const res = await callGeminiAPI({ parts: [{ text: `使用者目標：${userProfile.goal_type}。今日剩餘額度：熱量 ${remCal} kcal、蛋白質 ${remPro}g、碳水 ${remCarb}g、脂肪 ${remFat}g。用餐情境：${selectedRecScenario}。額外偏好：${pref || "無"}。常用食物庫：${favSummary || "無"}。請提供 3 個在台灣容易買到或準備的精準餐點組合方案，回傳嚴格 JSON：{"options":[{"meal_name":"方案餐點名稱","reason":"簡短推薦理由（30字內）","calories":0,"protein":0,"carbs":0,"fat":0}]}` }] });
+        lastRecommendations = Array.isArray(res.options) ? res.options : [];
+        if (!lastRecommendations.length) throw new Error("未取得推薦方案");
+        if (area) area.innerHTML = lastRecommendations.map((opt, idx) => `<div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"><div class="space-y-1 min-w-0"><div class="text-sm font-extrabold text-slate-900 dark:text-white">${escapeHtml(opt.meal_name)}</div><p class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(opt.reason || "")}</p><div class="flex flex-wrap gap-2 text-[11px] font-bold pt-0.5"><span class="text-[#f97316]">🔥 ${Math.round(toNum(opt.calories))} kcal</span><span class="text-[#2563eb]">P ${round1(opt.protein)}g</span><span class="text-[#0d9488]">C ${round1(opt.carbs)}g</span><span class="text-[#ca8a04] dark:text-[#eab308]">F ${round1(opt.fat)}g</span></div></div><button onclick="logRecommendedMeal(${idx})" class="shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm active:scale-95 transition">➕ 直接記錄這餐</button></div>`).join("");
+      } catch (err) {
+        if (area) area.innerHTML = `<div class="rounded-2xl border border-red-200 bg-red-50 dark:bg-red-950/30 p-4 text-xs text-red-600 dark:text-red-300 font-semibold">⚠️ 推薦失敗：${escapeHtml(err.message)}</div>`;
+      } finally { if (btn) btn.disabled = false; }
+    };
+    window.logRecommendedMeal = async (idx) => {
+      const opt = lastRecommendations[idx]; if (!opt) return;
+      await createDailyLog({ date: selectedDate, timestamp: getTwTimeStr(), meal_name: opt.meal_name || "AI 推薦餐點", calories: round1(opt.calories), protein: round1(opt.protein), carbs: round1(opt.carbs), fat: round1(opt.fat) });
+      window.closeRecommenderModal(); showToast(`已記錄推薦餐點：${opt.meal_name}`);
+    };
+
+    // Backup & Restore
+    window.copyFullBackupJson = async () => {
+      try {
+        const sortedDailyLogs = [...dailyLogs].sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")) || String(a.timestamp || "").localeCompare(String(b.timestamp || ""))).map(({ id, ...rest }) => ({ date: rest.date || getTwTodayStr(), timestamp: rest.timestamp || "12:00:00", meal_name: rest.meal_name || "未命名餐點", calories: round1(rest.calories), protein: round1(rest.protein), carbs: round1(rest.carbs), fat: round1(rest.fat) }));
+        const jsonStr = JSON.stringify({ version: CURRENT_SEED_VERSION, exported_at: `${getTwTodayStr()} ${getTwTimeStr()}`, user_profile: userProfile, favorite_foods: favoriteFoods.map(({ id, ...rest }) => rest), favorite_combos: favoriteCombos.map(({ id, ...rest }) => rest), daily_logs: sortedDailyLogs, daily_checkins: dailyCheckins, usage_stats: usageStats }, null, 2);
+        if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(jsonStr);
+        else { const ta = document.createElement("textarea"); ta.value = jsonStr; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); }
+        showToast(`已複製完整備份（含 ${sortedDailyLogs.length} 筆飲食紀錄、${favoriteFoods.length} 項常用食物）`);
+      } catch (err) { showToast(`備份匯出失敗：${err.message}`, "error"); }
+    };
+
+    window.restoreFullBackupJson = async () => {
+      const box = document.getElementById("backup-json-input"), raw = (box?.value || "").trim();
+      if (!raw) { showToast("請先貼上備份 JSON 字串", "info"); return; }
+      const btn = document.getElementById("btn-restore-backup"); if (btn) btn.disabled = true;
+      try {
+        const data = JSON.parse(raw);
+        if (!data || typeof data !== "object") throw new Error("JSON 格式不正確");
+        if (data.user_profile) await saveProfileToStore({ ...DEFAULT_PROFILE, ...data.user_profile, seed_version: CURRENT_SEED_VERSION });
+        if (data.daily_checkins && typeof data.daily_checkins === "object") { dailyCheckins = data.daily_checkins; await saveCheckinsToStore(); }
+        if (data.usage_stats && typeof data.usage_stats === "object") { usageStats = data.usage_stats; if (useCloud && currentUser) await setDoc(doc(db, "users", currentUser.uid, "settings", "usage_stats"), usageStats); }
+        if (useCloud && currentUser) {
+          const basePath = ["users", currentUser.uid];
+          const replaceCol = async (colName, items) => {
+            if (!Array.isArray(items)) return;
+            const colRef = collection(db, ...basePath, colName);
+            const snap = await getDocs(colRef);
+            for (const d of snap.docs) await deleteDoc(d.ref);
+            for (const item of items) { const { id, ...clean } = item; await addDoc(colRef, clean); }
+          };
+          await replaceCol("favorite_foods", data.favorite_foods);
+          await replaceCol("favorite_combos", data.favorite_combos);
+          await replaceCol("daily_logs", data.daily_logs);
+        } else {
+          if (Array.isArray(data.favorite_foods)) favoriteFoods = data.favorite_foods.map((f, i) => ({ id: `local_fav_r_${i}_${Date.now()}`, ...f }));
+          if (Array.isArray(data.favorite_combos)) favoriteCombos = data.favorite_combos.map((c, i) => ({ id: `local_combo_r_${i}_${Date.now()}`, ...c }));
+          if (Array.isArray(data.daily_logs)) dailyLogs = data.daily_logs.map((l, i) => ({ id: `local_log_r_${i}_${Date.now()}`, ...l }));
+          saveLocalState(); renderAll();
+        }
+        if (box) box.value = ""; showToast("已完整還原所有備份資料！");
+      } catch (err) { showToast(`還原失敗：${err.message}`, "error"); }
+      finally { if (btn) btn.disabled = false; }
+    };
+
+    function bootstrap() {
+      const picker = document.getElementById("date-picker");
+      if (picker) picker.value = selectedDate;
+      bindCoverFlowEvents();
+      initFirebase();
+    }
+    bootstrap();
+  </script>
+</body>
+</html>
