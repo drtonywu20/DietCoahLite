@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>🍎 Diet Coach｜AI 個人飲食控制與營養追蹤</title>
+  <title>Diet Coach｜AI 個人飲食控制與營養追蹤</title>
   <!-- Apple Safari 加入主畫面 PWA 設定 -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Diet Coach" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <!-- 內嵌可愛蘋果 SVG Favicon -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f0fdf4'/%3E%3Cstop offset='100%25' stop-color='%23fefce8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Cpath d='M90 54 C92 38, 106 28, 118 28 C116 42, 104 52, 90 54 Z' fill='%2322c55e'/%3E%3Cpath d='M90 56 C89 44, 86 38, 82 34' stroke='%2378350f' stroke-width='5' stroke-linecap='round' fill='none'/%3E%3Cpath d='M90 58 C65 50, 42 70, 45 102 C48 134, 68 152, 84 148 C88 147, 92 147, 96 148 C112 152, 132 134, 135 102 C138 70, 115 50, 90 58 Z' fill='%23ef4444'/%3E%3Cellipse cx='68' cy='82' rx='8' ry='14' transform='rotate(-20 68 82)' fill='%23ffffff' opacity='0.3'/%3E%3Ccircle cx='76' cy='102' r='4.5' fill='%231e293b'/%3E%3Ccircle cx='104' cy='102' r='4.5' fill='%231e293b'/%3E%3Cpath d='M82 114 Q90 123 98 114' stroke='%231e293b' stroke-width='4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M138 42 L141 50 L149 53 L141 56 L138 64 L135 56 L127 53 L135 50 Z' fill='%23f59e0b'/%3E%3C/svg%3E" />
+  <!-- 內嵌鼠尾草綠漸層＋白色蘋果量尺 SVG Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2388aa91'/%3E%3Cstop offset='55%25' stop-color='%2385b8a8'/%3E%3Cstop offset='100%25' stop-color='%2384c8bc'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M90 66 C89 52 84 44 77 38'/%3E%3Cpath d='M92 58 C94 38 112 31 129 27 C127 46 116 61 95 62'/%3E%3Cpath d='M95 57 C104 49 114 43 122 39' stroke-width='3'/%3E%3Cpath d='M51 98 C49 74 68 58 84 66 C88 68 92 68 96 66 C112 58 131 74 129 98'/%3E%3Cpath d='M61 88 C61 78 68 72 75 70' stroke-width='3.5'/%3E%3Cpath d='M56 116 C62 135 76 146 86 142 C89 141 91 141 94 142 C104 146 118 135 124 114'/%3E%3Cpath d='M50 86 C39 90 36 96 42 103'/%3E%3Cpath d='M127 69 C141 72 145 78 140 85'/%3E%3Cpath d='M38 97 L38 115 C38 124 58 126 95 117 C127 109 142 102 142 93 L142 78'/%3E%3Cpath d='M38 97 C38 106 58 108 95 99 C127 91 142 84 142 78'/%3E%3Cpath d='M51 104 L51 114 M62 104 L62 111 M73 103 L73 114 M84 101 L84 108 M95 99 L95 110 M106 96 L106 103 M117 93 L117 104 M128 89 L128 96' stroke-width='3.2'/%3E%3C/g%3E%3C/svg%3E" />
   <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="180x180" href="" />
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -91,32 +91,30 @@
     .coverflow-pulse {
       animation: quickLogPulse 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
-    /* iPhone 風格左滑刪除容器 */
-    .fav-swipe-item {
+    /* iPhone 風格左滑刪除共用樣式（適用於最愛食物庫 & 飲食明細） */
+    .swipe-delete-item {
       position: relative;
       overflow: hidden;
-      border-radius: 0.75rem;
       touch-action: pan-y;
     }
-    .fav-swipe-actions {
+    .swipe-delete-actions {
       position: absolute;
       inset: 0;
       display: flex;
       justify-content: flex-end;
       align-items: stretch;
       background-color: #ef4444;
-      border-radius: 0.75rem;
     }
-    .fav-swipe-content {
+    .swipe-delete-content {
       position: relative;
       z-index: 10;
       transition: transform 0.22s cubic-bezier(0.25, 0.8, 0.25, 1);
       will-change: transform;
     }
-    .fav-swipe-content.swiping {
+    .swipe-delete-content.swiping {
       transition: none;
     }
-    /* 手機版表格平滑橫向捲動 */
+    /* 歷史表格平滑橫向捲動 */
     .table-scroll-touch {
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
@@ -135,16 +133,30 @@
       <!-- 側邊欄頂部標題 -->
       <div class="px-4 py-3.5 border-b border-[#e2e8f0] dark:border-slate-800 flex items-center justify-between shrink-0">
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-50 to-amber-50 dark:from-emerald-950/60 dark:to-slate-800 border border-emerald-200/70 dark:border-emerald-800/50 flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
-            <svg viewBox="0 0 180 180" class="w-8 h-8" aria-hidden="true">
-              <path d="M90 54 C92 38, 106 28, 118 28 C116 42, 104 52, 90 54 Z" fill="#22c55e"/>
-              <path d="M90 56 C89 44, 86 38, 82 34" stroke="#78350f" stroke-width="6" stroke-linecap="round" fill="none"/>
-              <path d="M90 58 C65 50, 42 70, 45 102 C48 134, 68 152, 84 148 C88 147, 92 147, 96 148 C112 152, 132 134, 135 102 C138 70, 115 50, 90 58 Z" fill="#ef4444"/>
-              <ellipse cx="68" cy="82" rx="8" ry="14" transform="rotate(-20 68 82)" fill="#ffffff" opacity="0.32"/>
-              <circle cx="76" cy="102" r="5" fill="#1e293b"/>
-              <circle cx="104" cy="102" r="5" fill="#1e293b"/>
-              <path d="M82 114 Q90 123 98 114" stroke="#1e293b" stroke-width="4.5" stroke-linecap="round" fill="none"/>
-              <path d="M138 40 L141 48 L149 51 L141 54 L138 62 L135 54 L127 51 L135 48 Z" fill="#f59e0b"/>
+          <!-- 鼠尾草綠漸層＋蘋果量尺 App Icon -->
+          <div class="w-9 h-9 rounded-xl shadow-sm shrink-0 overflow-hidden ring-1 ring-black/5 dark:ring-white/10">
+            <svg viewBox="0 0 180 180" class="w-full h-full" aria-hidden="true">
+              <defs>
+                <linearGradient id="sidebar-icon-bg" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#88aa91"/>
+                  <stop offset="55%" stop-color="#85b8a8"/>
+                  <stop offset="100%" stop-color="#84c8bc"/>
+                </linearGradient>
+              </defs>
+              <rect width="180" height="180" fill="url(#sidebar-icon-bg)"/>
+              <g fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M90 66 C89 52 84 44 77 38"/>
+                <path d="M92 58 C94 38 112 31 129 27 C127 46 116 61 95 62"/>
+                <path d="M95 57 C104 49 114 43 122 39" stroke-width="3.2"/>
+                <path d="M51 98 C49 74 68 58 84 66 C88 68 92 68 96 66 C112 58 131 74 129 98"/>
+                <path d="M61 88 C61 78 68 72 75 70" stroke-width="3.6"/>
+                <path d="M56 116 C62 135 76 146 86 142 C89 141 91 141 94 142 C104 146 118 135 124 114"/>
+                <path d="M50 86 C39 90 36 96 42 103"/>
+                <path d="M127 69 C141 72 145 78 140 85"/>
+                <path d="M38 97 L38 115 C38 124 58 126 95 117 C127 109 142 102 142 93 L142 78"/>
+                <path d="M38 97 C38 106 58 108 95 99 C127 91 142 84 142 78"/>
+                <path d="M51 104 L51 114 M62 104 L62 111 M73 103 L73 114 M84 101 L84 108 M95 99 L95 110 M106 96 L106 103 M117 93 L117 104 M128 89 L128 96" stroke-width="3.5"/>
+              </g>
             </svg>
           </div>
           <div class="min-w-0">
@@ -170,7 +182,7 @@
       <!-- 側邊欄滾動內容區 -->
       <div id="sidebar-scroll-area" class="flex-1 overflow-y-auto p-3.5 space-y-3.5">
 
-        <!-- 區塊 A：體態目標與 InBody 動態分析 -->
+        <!-- 區塊 A：體態目標與 InBody 動態分析（預設閉合） -->
         <details id="sec-inbody" class="group rounded-2xl border border-[#e2e8f0] dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 overflow-hidden">
           <summary class="cursor-pointer select-none px-3.5 py-3 text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center justify-between hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition">
             <span class="flex items-center gap-1.5"><span>📊</span><span>區塊 A：體態目標與 InBody</span></span>
@@ -262,7 +274,7 @@
           </div>
         </details>
 
-        <!-- 區塊 B：我的最愛食物庫管理 -->
+        <!-- 區塊 B：我的最愛食物庫管理（唯一預設展開） -->
         <details id="sec-favorites" open class="group rounded-2xl border border-[#e2e8f0] dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 overflow-hidden">
           <summary class="cursor-pointer select-none px-3.5 py-3 text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center justify-between hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition">
             <span class="flex items-center gap-1.5">
@@ -335,9 +347,7 @@
               <!-- 勾選最愛食物 + 調整倍率 -->
               <div class="space-y-1.5">
                 <div class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">點選要加入的食物模組並設定倍率：</div>
-                <div id="combo-builder-items" class="space-y-1.5 max-h-48 overflow-y-auto pr-0.5">
-                  <!-- JS 動態渲染 -->
-                </div>
+                <div id="combo-builder-items" class="space-y-1.5 max-h-48 overflow-y-auto pr-0.5"></div>
               </div>
 
               <!-- 即時加總預覽 -->
@@ -358,7 +368,7 @@
           </div>
         </details>
 
-        <!-- 區塊 D：資料備份與還原 -->
+        <!-- 區塊 D：資料備份與還原（預設閉合） -->
         <details id="sec-backup" class="group rounded-2xl border border-[#e2e8f0] dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 overflow-hidden">
           <summary class="cursor-pointer select-none px-3.5 py-3 text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center justify-between hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition">
             <span class="flex items-center gap-1.5"><span>💾</span><span>區塊 D：資料備份與還原</span></span>
@@ -394,26 +404,37 @@
       <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md border-b border-[#e2e8f0] dark:border-slate-800">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-col gap-3">
           <div class="flex flex-wrap items-center justify-between gap-2.5">
-            <!-- 左側：展開側邊欄按鈕 + 標題 -->
+            <!-- 左側：展開側邊欄按鈕 + 鼠尾草綠蘋果量尺 Icon + 標題 -->
             <div class="flex items-center gap-2.5 min-w-0">
-              <!-- 手機版抽屜按鈕 -->
               <button onclick="openMobileSidebar()" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition shrink-0" aria-label="開啟側邊欄">
                 ☰
               </button>
-              <!-- 桌面版展開側邊欄按鈕（收合時才顯示） -->
               <button id="btn-expand-desktop-sidebar" onclick="toggleDesktopSidebar()" title="展開設定側邊欄" class="hidden items-center justify-center w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition shrink-0">
                 ☰
               </button>
-              <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-50 to-amber-50 dark:from-emerald-950/60 dark:to-slate-800 border border-emerald-200/70 dark:border-emerald-800/50 flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
-                <svg viewBox="0 0 180 180" class="w-8 h-8" aria-hidden="true">
-                  <path d="M90 54 C92 38, 106 28, 118 28 C116 42, 104 52, 90 54 Z" fill="#22c55e"/>
-                  <path d="M90 56 C89 44, 86 38, 82 34" stroke="#78350f" stroke-width="6" stroke-linecap="round" fill="none"/>
-                  <path d="M90 58 C65 50, 42 70, 45 102 C48 134, 68 152, 84 148 C88 147, 92 147, 96 148 C112 152, 132 134, 135 102 C138 70, 115 50, 90 58 Z" fill="#ef4444"/>
-                  <ellipse cx="68" cy="82" rx="8" ry="14" transform="rotate(-20 68 82)" fill="#ffffff" opacity="0.32"/>
-                  <circle cx="76" cy="102" r="5" fill="#1e293b"/>
-                  <circle cx="104" cy="102" r="5" fill="#1e293b"/>
-                  <path d="M82 114 Q90 123 98 114" stroke="#1e293b" stroke-width="4.5" stroke-linecap="round" fill="none"/>
-                  <path d="M138 40 L141 48 L149 51 L141 54 L138 62 L135 54 L127 51 L135 48 Z" fill="#f59e0b"/>
+              <div class="w-9 h-9 rounded-xl shadow-sm shrink-0 overflow-hidden ring-1 ring-black/5 dark:ring-white/10">
+                <svg viewBox="0 0 180 180" class="w-full h-full" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="header-icon-bg" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stop-color="#88aa91"/>
+                      <stop offset="55%" stop-color="#85b8a8"/>
+                      <stop offset="100%" stop-color="#84c8bc"/>
+                    </linearGradient>
+                  </defs>
+                  <rect width="180" height="180" fill="url(#header-icon-bg)"/>
+                  <g fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M90 66 C89 52 84 44 77 38"/>
+                    <path d="M92 58 C94 38 112 31 129 27 C127 46 116 61 95 62"/>
+                    <path d="M95 57 C104 49 114 43 122 39" stroke-width="3.2"/>
+                    <path d="M51 98 C49 74 68 58 84 66 C88 68 92 68 96 66 C112 58 131 74 129 98"/>
+                    <path d="M61 88 C61 78 68 72 75 70" stroke-width="3.6"/>
+                    <path d="M56 116 C62 135 76 146 86 142 C89 141 91 141 94 142 C104 146 118 135 124 114"/>
+                    <path d="M50 86 C39 90 36 96 42 103"/>
+                    <path d="M127 69 C141 72 145 78 140 85"/>
+                    <path d="M38 97 L38 115 C38 124 58 126 95 117 C127 109 142 102 142 93 L142 78"/>
+                    <path d="M38 97 C38 106 58 108 95 99 C127 91 142 84 142 78"/>
+                    <path d="M51 104 L51 114 M62 104 L62 111 M73 103 L73 114 M84 101 L84 108 M95 99 L95 110 M106 96 L106 103 M117 93 L117 104 M128 89 L128 96" stroke-width="3.5"/>
+                  </g>
                 </svg>
               </div>
               <div class="min-w-0">
@@ -456,20 +477,14 @@
       <!-- 主內容容器 -->
       <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
 
-        <!-- 1. 四張視覺化營養素進度卡片 -->
+        <!-- 1. 四張視覺化營養素進度卡片 + 每日肌酸目標 -->
         <section aria-label="每日營養進度">
-          <div id="macro-cards-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <!-- JS 動態渲染 -->
-          </div>
-          <!-- 每日肌酸目標確認區塊（不顯示劑量克數） -->
-          <div id="creatine-goal-card" class="mt-3 sm:mt-4">
-            <!-- JS 動態渲染 -->
-          </div>
+          <div id="macro-cards-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
+          <div id="creatine-goal-card" class="mt-3 sm:mt-4"></div>
         </section>
 
         <!-- 2. 精簡收合式 AI 飲食分析聊天室 (Compact-Until-Active) -->
         <section id="ai-chat-card" class="bg-white dark:bg-slate-900 rounded-2xl border border-[#e2e8f0] dark:border-slate-800 shadow-sm overflow-hidden transition-all duration-300">
-          <!-- 精簡標題列 -->
           <div class="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-900/80">
             <div class="flex items-center gap-2 min-w-0">
               <span class="text-base">📸</span>
@@ -483,13 +498,8 @@
             </button>
           </div>
 
-          <!-- 動態展開的對話內容區（未開始對話前高度為 0，完全不浪費版面） -->
           <div id="chat-thread-wrapper" class="chat-expand-wrap max-h-0 opacity-0 overflow-hidden bg-slate-50/60 dark:bg-slate-950/40">
-            <div id="chat-messages-box" class="max-h-[360px] overflow-y-auto p-4 space-y-3.5">
-              <!-- JS 動態渲染對話氣泡 -->
-            </div>
-
-            <!-- 待確認寫入的醒目按鈕區（當 AI status === 'complete' 時顯示） -->
+            <div id="chat-messages-box" class="max-h-[360px] overflow-y-auto p-4 space-y-3.5"></div>
             <div id="pending-confirm-bar" class="hidden px-4 py-3 bg-emerald-50 dark:bg-emerald-950/40 border-t border-emerald-200 dark:border-emerald-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div id="pending-confirm-summary" class="text-xs sm:text-sm font-bold text-emerald-800 dark:text-emerald-300"></div>
               <button onclick="confirmPendingFoodLog()" class="shrink-0 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-sm active:scale-[0.98] transition">
@@ -498,10 +508,8 @@
             </div>
           </div>
 
-          <!-- 待送出照片縮圖預覽區 -->
           <div id="chat-staged-images" class="hidden px-4 pt-3 pb-1 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-wrap gap-2"></div>
 
-          <!-- 精簡單行輸入列 -->
           <div class="p-3 bg-white dark:bg-slate-900">
             <div class="flex items-end gap-2">
               <input type="file" id="chat-image-input" accept="image/*" multiple class="hidden" onchange="onChatImagesSelected(event)" />
@@ -530,7 +538,6 @@
 
         <!-- 3. ⚡ 最近最常吃快速加入 (iPod Cover Flow 全部食物庫，Top 10 依頻率優先) + 手動新增餐點 -->
         <section class="bg-white dark:bg-slate-900 rounded-2xl border border-[#e2e8f0] dark:border-slate-800 shadow-sm p-4 sm:p-5 space-y-3.5">
-          <!-- 標題列 -->
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="min-w-0">
               <h2 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
@@ -546,9 +553,7 @@
             </button>
           </div>
 
-          <!-- iPod Cover Flow 3D 橫向滑動容器 -->
           <div class="relative coverflow-viewport">
-            <!-- 左箭頭按鈕 -->
             <button
               id="btn-cf-prev"
               type="button"
@@ -559,16 +564,12 @@
               ‹
             </button>
 
-            <!-- 滑動軌道 -->
             <div
               id="coverflow-track"
               class="coverflow-track no-scrollbar flex items-center gap-3 overflow-x-auto py-3 select-none cursor-grab h-[142px]"
               style="padding-inline: calc(50% - 88px);"
-            >
-              <!-- JS 動態渲染 Top 10 極簡卡片 -->
-            </div>
+            ></div>
 
-            <!-- 右箭頭按鈕 -->
             <button
               id="btn-cf-next"
               type="button"
@@ -579,12 +580,10 @@
               ›
             </button>
 
-            <!-- 左右邊緣柔和漸層遮罩 -->
             <div class="pointer-events-none absolute inset-y-0 left-0 w-8 sm:w-12 bg-gradient-to-r from-white dark:from-slate-900 to-transparent z-10"></div>
             <div class="pointer-events-none absolute inset-y-0 right-0 w-8 sm:w-12 bg-gradient-to-l from-white dark:from-slate-900 to-transparent z-10"></div>
           </div>
 
-          <!-- 底部精簡滿版手動新增餐點按鈕 -->
           <div class="pt-1 border-t border-slate-100 dark:border-slate-800">
             <button onclick="openManualModal()" class="w-full h-10 px-4 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 text-xs sm:text-sm font-bold active:scale-[0.99] transition flex items-center justify-center gap-1.5">
               <span>+ 手動新增餐點</span>
@@ -592,33 +591,34 @@
           </div>
         </section>
 
-        <!-- 4. 當日飲食明細與手動修改容錯區（嚴格依時間點排序，無餐別標籤） -->
+        <!-- 4. 當日飲食明細與手動修改容錯區（支援 iPhone 左滑刪除，無垃圾桶圖示） -->
         <section class="bg-white dark:bg-slate-900 rounded-2xl border border-[#e2e8f0] dark:border-slate-800 shadow-sm overflow-hidden">
           <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
             <h2 id="daily-log-title" class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
               📝 飲食明細與手動修改
             </h2>
-            <span id="daily-log-count" class="text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-full">
-              共 0 筆紀錄
-            </span>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] text-slate-400 dark:text-slate-500">左滑刪除</span>
+              <span id="daily-log-count" class="text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-full">
+                共 0 筆紀錄
+              </span>
+            </div>
           </div>
-          <div class="table-scroll-touch">
-            <table class="w-full text-left border-collapse min-w-[680px]">
-              <thead>
-                <tr class="bg-slate-50/90 dark:bg-slate-950/60 border-b border-[#e2e8f0] dark:border-slate-800 text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                  <th class="py-3 px-4 w-20 whitespace-nowrap">時間</th>
-                  <th class="py-3 px-4 min-w-[160px] whitespace-nowrap">餐點名稱</th>
-                  <th class="py-3 px-3 text-right w-24 whitespace-nowrap">熱量 (kcal)</th>
-                  <th class="py-3 px-3 text-right w-24 whitespace-nowrap">蛋白質 (g)</th>
-                  <th class="py-3 px-3 text-right w-20 whitespace-nowrap">碳水 (g)</th>
-                  <th class="py-3 px-3 text-right w-20 whitespace-nowrap">脂肪 (g)</th>
-                  <th class="py-3 px-4 text-center w-32 whitespace-nowrap">操作</th>
-                </tr>
-              </thead>
-              <tbody id="daily-logs-tbody" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs sm:text-sm">
-                <!-- JS 動態渲染 -->
-              </tbody>
-            </table>
+
+          <!-- 桌面版表頭 (md 以上顯示) -->
+          <div class="hidden md:grid grid-cols-[72px_minmax(180px,1fr)_88px_84px_76px_76px_88px] items-center gap-2 px-5 py-2.5 bg-slate-50/90 dark:bg-slate-950/60 border-b border-[#e2e8f0] dark:border-slate-800 text-[11px] font-bold text-slate-500 dark:text-slate-400">
+            <div>時間</div>
+            <div>餐點名稱</div>
+            <div class="text-right">熱量 (kcal)</div>
+            <div class="text-right">蛋白質 (g)</div>
+            <div class="text-right">碳水 (g)</div>
+            <div class="text-right">脂肪 (g)</div>
+            <div class="text-center">操作</div>
+          </div>
+
+          <!-- 響應式可左滑刪除明細列表 -->
+          <div id="daily-logs-list" class="divide-y divide-slate-100 dark:divide-slate-800/80">
+            <!-- JS 動態渲染 -->
           </div>
         </section>
 
@@ -644,10 +644,8 @@
             </div>
           </div>
 
-          <!-- 5 項統計摘要卡片 -->
           <div id="history-kpi-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
 
-          <!-- 雙欄互動式 Chart.js 圖表 -->
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
             <div class="rounded-2xl border border-[#e2e8f0] dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 p-4">
               <div class="flex items-center justify-between mb-2">
@@ -669,23 +667,22 @@
             </div>
           </div>
 
-          <!-- 可收合逐日統計明細表 -->
           <details class="group rounded-2xl border border-[#e2e8f0] dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 overflow-hidden">
             <summary class="cursor-pointer select-none px-4 py-3 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 flex items-center justify-between transition">
               <span>📋 查看逐日統計明細表</span>
               <span class="text-[10px] text-slate-400 group-open:rotate-180 transition-transform">▼</span>
             </summary>
-            <div class="overflow-x-auto bg-white dark:bg-slate-900 border-t border-[#e2e8f0] dark:border-slate-800">
+            <div class="table-scroll-touch bg-white dark:bg-slate-900 border-t border-[#e2e8f0] dark:border-slate-800">
               <table class="w-full text-left border-collapse min-w-[540px]">
                 <thead>
                   <tr class="bg-slate-50 dark:bg-slate-950/60 text-[11px] font-bold text-slate-500 dark:text-slate-400 border-b border-[#e2e8f0] dark:border-slate-800">
-                    <th class="py-2.5 px-4">日期</th>
-                    <th class="py-2.5 px-3 text-center">筆數</th>
-                    <th class="py-2.5 px-3 text-right">總熱量 (kcal)</th>
-                    <th class="py-2.5 px-3 text-right">蛋白質 (g)</th>
-                    <th class="py-2.5 px-3 text-right">碳水 (g)</th>
-                    <th class="py-2.5 px-3 text-right">脂肪 (g)</th>
-                    <th class="py-2.5 px-4 text-center">肌酸</th>
+                    <th class="py-2.5 px-4 whitespace-nowrap">日期</th>
+                    <th class="py-2.5 px-3 text-center whitespace-nowrap">筆數</th>
+                    <th class="py-2.5 px-3 text-right whitespace-nowrap">總熱量 (kcal)</th>
+                    <th class="py-2.5 px-3 text-right whitespace-nowrap">蛋白質 (g)</th>
+                    <th class="py-2.5 px-3 text-right whitespace-nowrap">碳水 (g)</th>
+                    <th class="py-2.5 px-3 text-right whitespace-nowrap">脂肪 (g)</th>
+                    <th class="py-2.5 px-4 text-center whitespace-nowrap">肌酸</th>
                   </tr>
                 </thead>
                 <tbody id="history-table-tbody" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs sm:text-sm"></tbody>
@@ -701,7 +698,6 @@
   <!-- ==================== Modal 1：🤖 剩餘額度該吃什麼？AI 餐點推薦 ==================== -->
   <div id="recommender-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
     <div class="w-full max-w-2xl max-h-[90vh] flex flex-col bg-white dark:bg-slate-900 rounded-3xl border border-[#e2e8f0] dark:border-slate-800 shadow-2xl overflow-hidden">
-      <!-- Modal Header -->
       <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-gradient-to-r from-indigo-50/80 via-white to-violet-50/80 dark:from-indigo-950/40 dark:via-slate-900 dark:to-violet-950/40">
         <div>
           <h3 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
@@ -712,14 +708,9 @@
         <button onclick="closeRecommenderModal()" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white flex items-center justify-center transition">✕</button>
       </div>
 
-      <!-- Modal Body -->
       <div class="p-5 overflow-y-auto space-y-4">
-        <!-- 今日剩餘額度一覽 -->
-        <div id="rec-remaining-bar" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <!-- JS 動態填入 -->
-        </div>
+        <div id="rec-remaining-bar" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
 
-        <!-- 情境快速選擇 Chips -->
         <div class="space-y-2">
           <div class="text-xs font-bold text-slate-600 dark:text-slate-300">選擇用餐情境：</div>
           <div id="rec-scenario-chips" class="flex flex-wrap gap-2">
@@ -738,7 +729,6 @@
           </div>
         </div>
 
-        <!-- 額外偏好輸入 + 產生推薦按鈕 -->
         <div class="flex flex-col sm:flex-row gap-2">
           <input type="text" id="rec-preference-input" placeholder="額外偏好（選填，如：想喝熱湯、不要太油、預算150內）" class="flex-1 rounded-xl border border-[#e2e8f0] dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 py-2.5 text-xs sm:text-sm text-slate-800 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-900 focus:border-indigo-500 focus:outline-none" />
           <button id="btn-generate-recs" onclick="generateMealRecommendations()" class="shrink-0 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-xs sm:text-sm font-bold shadow-sm active:scale-95 transition">
@@ -746,7 +736,6 @@
           </button>
         </div>
 
-        <!-- 推薦結果列表 -->
         <div id="rec-results-area" class="space-y-3 pt-1">
           <div class="rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 p-6 text-center text-xs text-slate-400">
             選擇上方情境並點擊「產生 3 個精準方案」，AI 會幫你配好剛剛好達標的餐點！
@@ -887,11 +876,9 @@
       return combos;
     }
 
-    // 供 HTML 內嵌 oninput 事件讀寫的旗標
     window.favCalManuallyEdited = false;
     window.manualCalEdited = false;
 
-    // 狀態變數
     let db = null;
     let auth = null;
     let currentUser = null;
@@ -912,12 +899,12 @@
 
     // 聊天室狀態
     let chatMessages = [];
-    let stagedChatImages = []; // [{ dataUrl, base64, mimeType }]
+    let stagedChatImages = [];
     let pendingFoodData = null;
     let isAiThinking = false;
 
     // 組合餐建構器狀態
-    let comboBuilderSelection = {}; // { [foodId]: multiplier }
+    let comboBuilderSelection = {};
 
     // 推薦視窗狀態
     let selectedRecScenario = "超商搭配 (7-11/全家)";
@@ -930,6 +917,9 @@
     let cfDidDrag = false;
     let cfStartX = 0;
     let cfStartScrollLeft = 0;
+
+    // 左滑刪除開啟狀態追蹤（最愛食物庫與飲食明細共用）
+    let openSwipeEl = null;
 
     // Chart.js 實例
     let caloriesChartInstance = null;
@@ -1104,6 +1094,124 @@
     }
 
     // ==========================================
+    // 2.5 共用 iPhone 風格左滑刪除手勢綁定
+    // ==========================================
+    function closeAllSwipeItems(exceptEl = null) {
+      document.querySelectorAll(".swipe-delete-content").forEach((el) => {
+        if (el !== exceptEl) {
+          el.style.transform = "translateX(0px)";
+          el.dataset.opened = "0";
+        }
+      });
+      if (!exceptEl) openSwipeEl = null;
+    }
+
+    function bindSwipeDeleteOnContainer(containerEl, deleteWidth = 76) {
+      if (!containerEl) return;
+      containerEl.querySelectorAll(".swipe-delete-item").forEach((item) => {
+        const content = item.querySelector(".swipe-delete-content");
+        if (!content || content.dataset.swipeBound === "1") return;
+        content.dataset.swipeBound = "1";
+
+        let startX = 0;
+        let startY = 0;
+        let currentX = 0;
+        let isTracking = false;
+        let isHorizontal = false;
+        let baseOffset = 0;
+
+        const onStart = (clientX, clientY, target) => {
+          if (target && target.closest("button, input, textarea, select, a")) return;
+          if (openSwipeEl && openSwipeEl !== content) {
+            closeAllSwipeItems(content);
+          }
+          startX = clientX;
+          startY = clientY;
+          currentX = clientX;
+          baseOffset = content.dataset.opened === "1" ? -deleteWidth : 0;
+          isTracking = true;
+          isHorizontal = false;
+          content.classList.add("swiping");
+        };
+
+        const onMove = (clientX, clientY) => {
+          if (!isTracking) return;
+          const dx = clientX - startX;
+          const dy = clientY - startY;
+          if (!isHorizontal) {
+            if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) {
+              isHorizontal = true;
+            } else if (Math.abs(dy) > 8) {
+              isTracking = false;
+              content.classList.remove("swiping");
+              return;
+            } else {
+              return;
+            }
+          }
+          currentX = clientX;
+          const next = Math.max(-deleteWidth - 14, Math.min(0, baseOffset + dx));
+          content.style.transform = `translateX(${next}px)`;
+        };
+
+        const onEnd = () => {
+          if (!isTracking) return;
+          isTracking = false;
+          content.classList.remove("swiping");
+          if (!isHorizontal) return;
+
+          const finalOffset = baseOffset + (currentX - startX);
+          if (finalOffset < -deleteWidth * 0.42) {
+            content.style.transform = `translateX(-${deleteWidth}px)`;
+            content.dataset.opened = "1";
+            openSwipeEl = content;
+          } else {
+            content.style.transform = "translateX(0px)";
+            content.dataset.opened = "0";
+            if (openSwipeEl === content) openSwipeEl = null;
+          }
+        };
+
+        // 手機觸控事件
+        content.addEventListener("touchstart", (e) => {
+          const t = e.touches[0];
+          onStart(t.clientX, t.clientY, e.target);
+        }, { passive: true });
+        content.addEventListener("touchmove", (e) => {
+          const t = e.touches[0];
+          onMove(t.clientX, t.clientY);
+        }, { passive: true });
+        content.addEventListener("touchend", onEnd);
+        content.addEventListener("touchcancel", onEnd);
+
+        // 電腦滑鼠拖曳事件
+        content.addEventListener("pointerdown", (e) => {
+          if (e.pointerType === "touch") return;
+          onStart(e.clientX, e.clientY, e.target);
+          if (isTracking) content.setPointerCapture?.(e.pointerId);
+        });
+        content.addEventListener("pointermove", (e) => {
+          if (e.pointerType === "touch") return;
+          onMove(e.clientX, e.clientY);
+        });
+        content.addEventListener("pointerup", (e) => {
+          if (e.pointerType === "touch") return;
+          onEnd();
+        });
+        content.addEventListener("pointercancel", (e) => {
+          if (e.pointerType === "touch") return;
+          onEnd();
+        });
+      });
+    }
+
+    document.addEventListener("click", (e) => {
+      if (openSwipeEl && !e.target.closest(".swipe-delete-item")) {
+        closeAllSwipeItems();
+      }
+    });
+
+    // ==========================================
     // 3. Gemini API 呼叫 (含指數退避重試)
     // ==========================================
     async function callGeminiAPI({ parts, systemInstruction = "" }) {
@@ -1182,7 +1290,6 @@
         const combosCol = collection(db, ...basePath, "favorite_combos");
         const logsCol = collection(db, ...basePath, "daily_logs");
 
-        // 首次開啟或版本升級時自動寫入預設資料
         const profileSnap = await getDoc(profileRef);
         if (!profileSnap.exists()) {
           await setDoc(profileRef, DEFAULT_PROFILE);
@@ -1202,11 +1309,7 @@
           if ((pData.seed_version || 1) < CURRENT_SEED_VERSION) {
             await setDoc(
               profileRef,
-              {
-                seed_version: CURRENT_SEED_VERSION,
-                favorites_seeded: true,
-                combos_seeded: true
-              },
+              { seed_version: CURRENT_SEED_VERSION, favorites_seeded: true, combos_seeded: true },
               { merge: true }
             );
 
@@ -1238,82 +1341,57 @@
           }
         }
 
-        // 建立即時監聽
-        onSnapshot(
-          profileRef,
-          (snap) => {
-            if (snap.exists()) {
-              userProfile = { ...DEFAULT_PROFILE, ...snap.data() };
-              renderProfileUI();
-              renderMacroCards();
-              renderHistorySection();
-            }
-          },
-          (err) => console.error("Profile 監聽錯誤:", err)
-        );
-
-        onSnapshot(
-          checkinsRef,
-          (snap) => {
-            dailyCheckins = snap.exists() ? snap.data() : {};
-            renderCreatineCard();
-            renderHistorySection();
-          },
-          (err) => console.error("Checkins 監聽錯誤:", err)
-        );
-
-        onSnapshot(
-          usageRef,
-          (snap) => {
-            usageStats = snap.exists() ? snap.data() : {};
-            renderQuickCarousel();
-          },
-          (err) => console.error("UsageStats 監聽錯誤:", err)
-        );
-
-        onSnapshot(
-          favsCol,
-          (snap) => {
-            const list = [];
-            snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
-            list.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "zh-Hant"));
-            favoriteFoods = list;
-            renderFavoritesUI();
-            renderComboBuilderItems();
-            renderQuickCarousel();
-            renderDailyLogsTable();
-            updateBackupStatsSummary();
-          },
-          (err) => console.error("FavoriteFoods 監聽錯誤:", err)
-        );
-
-        onSnapshot(
-          combosCol,
-          (snap) => {
-            const list = [];
-            snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
-            list.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "zh-Hant"));
-            favoriteCombos = list;
-            renderCombosUI();
-            renderQuickCarousel();
-            updateBackupStatsSummary();
-          },
-          (err) => console.error("FavoriteCombos 監聽錯誤:", err)
-        );
-
-        onSnapshot(
-          logsCol,
-          (snap) => {
-            const list = [];
-            snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
-            dailyLogs = list;
+        onSnapshot(profileRef, (snap) => {
+          if (snap.exists()) {
+            userProfile = { ...DEFAULT_PROFILE, ...snap.data() };
+            renderProfileUI();
             renderMacroCards();
-            renderDailyLogsTable();
             renderHistorySection();
-            updateBackupStatsSummary();
-          },
-          (err) => console.error("DailyLogs 監聽錯誤:", err)
-        );
+          }
+        }, (err) => console.error("Profile 監聽錯誤:", err));
+
+        onSnapshot(checkinsRef, (snap) => {
+          dailyCheckins = snap.exists() ? snap.data() : {};
+          renderCreatineCard();
+          renderHistorySection();
+        }, (err) => console.error("Checkins 監聽錯誤:", err));
+
+        onSnapshot(usageRef, (snap) => {
+          usageStats = snap.exists() ? snap.data() : {};
+          renderQuickCarousel();
+        }, (err) => console.error("UsageStats 監聽錯誤:", err));
+
+        onSnapshot(favsCol, (snap) => {
+          const list = [];
+          snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+          list.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "zh-Hant"));
+          favoriteFoods = list;
+          renderFavoritesUI();
+          renderComboBuilderItems();
+          renderQuickCarousel();
+          renderDailyLogsTable();
+          updateBackupStatsSummary();
+        }, (err) => console.error("FavoriteFoods 監聽錯誤:", err));
+
+        onSnapshot(combosCol, (snap) => {
+          const list = [];
+          snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+          list.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "zh-Hant"));
+          favoriteCombos = list;
+          renderCombosUI();
+          renderQuickCarousel();
+          updateBackupStatsSummary();
+        }, (err) => console.error("FavoriteCombos 監聽錯誤:", err));
+
+        onSnapshot(logsCol, (snap) => {
+          const list = [];
+          snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+          dailyLogs = list;
+          renderMacroCards();
+          renderDailyLogsTable();
+          renderHistorySection();
+          updateBackupStatsSummary();
+        }, (err) => console.error("DailyLogs 監聽錯誤:", err));
 
         setSyncStatus("ok", "雲端已即時同步");
       } catch (err) {
@@ -1325,7 +1403,7 @@
     }
 
     // ==========================================
-    // 5. 資料 CRUD 封裝 (自動相容雲端 / 本機)
+    // 5. 資料 CRUD 封裝
     // ==========================================
     async function saveProfileToStore(patch) {
       userProfile = { ...userProfile, ...patch };
@@ -1516,9 +1594,8 @@
       listEl.innerHTML = favoriteFoods
         .map(
           (f) => `
-            <div class="fav-swipe-item border border-slate-200/80 dark:border-slate-800" data-fav-id="${f.id}">
-              <!-- 底層紅色刪除按鈕 -->
-              <div class="fav-swipe-actions">
+            <div class="swipe-delete-item rounded-xl border border-slate-200/80 dark:border-slate-800" data-fav-id="${f.id}">
+              <div class="swipe-delete-actions rounded-xl">
                 <button
                   type="button"
                   onclick="deleteFavoriteFood('${f.id}')"
@@ -1527,8 +1604,7 @@
                   刪除
                 </button>
               </div>
-              <!-- 上層可左滑內容卡片 -->
-              <div class="fav-swipe-content flex items-center justify-between gap-2 bg-white dark:bg-slate-900 px-2.5 py-2 select-none">
+              <div class="swipe-delete-content flex items-center justify-between gap-2 bg-white dark:bg-slate-900 px-2.5 py-2 select-none">
                 <div class="min-w-0 flex-1">
                   <div class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(f.name)} <span class="text-[10px] font-normal text-slate-400">(${escapeHtml(f.portion || "1份")})</span></div>
                   <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
@@ -1549,124 +1625,8 @@
         )
         .join("");
 
-      bindFavSwipeEvents();
+      bindSwipeDeleteOnContainer(listEl, 74);
     }
-
-    let openSwipeEl = null;
-
-    function closeAllSwipeItems(exceptEl = null) {
-      document.querySelectorAll(".fav-swipe-content").forEach((el) => {
-        if (el !== exceptEl) {
-          el.style.transform = "translateX(0px)";
-          el.dataset.opened = "0";
-        }
-      });
-      if (!exceptEl) openSwipeEl = null;
-    }
-
-    function bindFavSwipeEvents() {
-      const DELETE_WIDTH = 74;
-      document.querySelectorAll(".fav-swipe-item").forEach((item) => {
-        const content = item.querySelector(".fav-swipe-content");
-        if (!content) return;
-
-        let startX = 0;
-        let startY = 0;
-        let currentX = 0;
-        let isTracking = false;
-        let isHorizontal = false;
-        let baseOffset = 0;
-
-        const onStart = (clientX, clientY, target) => {
-          if (target && target.closest("button")) return;
-          if (openSwipeEl && openSwipeEl !== content) {
-            closeAllSwipeItems(content);
-          }
-          startX = clientX;
-          startY = clientY;
-          currentX = clientX;
-          baseOffset = content.dataset.opened === "1" ? -DELETE_WIDTH : 0;
-          isTracking = true;
-          isHorizontal = false;
-          content.classList.add("swiping");
-        };
-
-        const onMove = (clientX, clientY) => {
-          if (!isTracking) return;
-          const dx = clientX - startX;
-          const dy = clientY - startY;
-          if (!isHorizontal) {
-            if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) {
-              isHorizontal = true;
-            } else if (Math.abs(dy) > 8) {
-              isTracking = false;
-              content.classList.remove("swiping");
-              return;
-            } else {
-              return;
-            }
-          }
-          currentX = clientX;
-          const next = Math.max(-DELETE_WIDTH - 12, Math.min(0, baseOffset + dx));
-          content.style.transform = `translateX(${next}px)`;
-        };
-
-        const onEnd = () => {
-          if (!isTracking) return;
-          isTracking = false;
-          content.classList.remove("swiping");
-          if (!isHorizontal) return;
-
-          const finalOffset = baseOffset + (currentX - startX);
-          if (finalOffset < -DELETE_WIDTH * 0.45) {
-            content.style.transform = `translateX(-${DELETE_WIDTH}px)`;
-            content.dataset.opened = "1";
-            openSwipeEl = content;
-          } else {
-            content.style.transform = "translateX(0px)";
-            content.dataset.opened = "0";
-            if (openSwipeEl === content) openSwipeEl = null;
-          }
-        };
-
-        // 手機觸控事件
-        content.addEventListener("touchstart", (e) => {
-          const t = e.touches[0];
-          onStart(t.clientX, t.clientY, e.target);
-        }, { passive: true });
-        content.addEventListener("touchmove", (e) => {
-          const t = e.touches[0];
-          onMove(t.clientX, t.clientY);
-        }, { passive: true });
-        content.addEventListener("touchend", onEnd);
-        content.addEventListener("touchcancel", onEnd);
-
-        // 電腦滑鼠拖曳事件
-        content.addEventListener("pointerdown", (e) => {
-          if (e.pointerType === "touch") return;
-          onStart(e.clientX, e.clientY, e.target);
-          if (isTracking) content.setPointerCapture?.(e.pointerId);
-        });
-        content.addEventListener("pointermove", (e) => {
-          if (e.pointerType === "touch") return;
-          onMove(e.clientX, e.clientY);
-        });
-        content.addEventListener("pointerup", (e) => {
-          if (e.pointerType === "touch") return;
-          onEnd();
-        });
-        content.addEventListener("pointercancel", (e) => {
-          if (e.pointerType === "touch") return;
-          onEnd();
-        });
-      });
-    }
-
-    document.addEventListener("click", (e) => {
-      if (openSwipeEl && !e.target.closest(".fav-swipe-item")) {
-        closeAllSwipeItems();
-      }
-    });
 
     window.quickAddFavoriteFromSidebar = async function (id) {
       const fav = favoriteFoods.find((f) => f.id === id);
@@ -1948,7 +1908,6 @@
         if (b.priority !== a.priority) return b.priority - a.priority;
         return a.name.localeCompare(b.name, "zh-Hant");
       });
-      // 取消 Top 10 上限，回傳全部項目（前 10 名已依頻率排在最前面）
       return items;
     }
 
@@ -2159,13 +2118,13 @@
     };
 
     // ==========================================
-    // 8. 當日飲食明細與星號收藏 / 編輯 / 刪除
+    // 8. 當日飲食明細與星號收藏 / 編輯 / 左滑刪除
     // ==========================================
     function renderDailyLogsTable() {
       const titleEl = document.getElementById("daily-log-title");
       const countEl = document.getElementById("daily-log-count");
-      const tbody = document.getElementById("daily-logs-tbody");
-      if (!tbody) return;
+      const listEl = document.getElementById("daily-logs-list");
+      if (!listEl) return;
 
       const logs = dailyLogs
         .filter((l) => l.date === selectedDate)
@@ -2175,35 +2134,49 @@
       if (countEl) countEl.textContent = `共 ${logs.length} 筆紀錄`;
 
       if (!logs.length) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="7" class="py-8 text-center text-xs text-slate-400">
-              ${selectedDate} 尚無飲食紀錄，可從上方 AI 聊天室、Cover Flow 或手動新增餐點開始記錄！
-            </td>
-          </tr>
+        listEl.innerHTML = `
+          <div class="py-8 px-4 text-center text-xs text-slate-400">
+            ${selectedDate} 尚無飲食紀錄，可從上方 AI 聊天室、Cover Flow 或手動新增餐點開始記錄！
+          </div>
         `;
         return;
       }
 
-      tbody.innerHTML = logs
+      listEl.innerHTML = logs
         .map((log) => {
           const shortTime = String(log.timestamp || "00:00").slice(0, 5);
+
+          // 編輯模式（手機與桌面皆清晰好按）
           if (editingLogId === log.id) {
             return `
-              <tr class="bg-emerald-50/60 dark:bg-emerald-950/25">
-                <td class="py-2.5 px-4 font-mono text-xs text-slate-500">${escapeHtml(shortTime)}</td>
-                <td class="py-2.5 px-3"><input id="edit-name-${log.id}" type="text" value="${escapeHtml(log.meal_name)}" class="w-full rounded-lg border border-emerald-400 bg-white dark:bg-slate-900 px-2 py-1 text-xs font-semibold focus:outline-none" /></td>
-                <td class="py-2.5 px-2"><input id="edit-cal-${log.id}" type="number" step="0.5" value="${round1(log.calories)}" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-xs text-right font-bold focus:outline-none" /></td>
-                <td class="py-2.5 px-2"><input id="edit-pro-${log.id}" type="number" step="0.5" value="${round1(log.protein)}" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-xs text-right font-bold focus:outline-none" /></td>
-                <td class="py-2.5 px-2"><input id="edit-carb-${log.id}" type="number" step="0.5" value="${round1(log.carbs)}" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-xs text-right font-bold focus:outline-none" /></td>
-                <td class="py-2.5 px-2"><input id="edit-fat-${log.id}" type="number" step="0.5" value="${round1(log.fat)}" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-xs text-right font-bold focus:outline-none" /></td>
-                <td class="py-2.5 px-4 text-center">
-                  <div class="flex items-center justify-center gap-1">
-                    <button onclick="saveInlineEdit('${log.id}')" title="儲存" class="px-2 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500 transition">✓</button>
-                    <button onclick="cancelInlineEdit()" title="取消" class="px-2 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-300 transition">✕</button>
+              <div class="p-4 bg-emerald-50/70 dark:bg-emerald-950/25 space-y-2.5">
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-xs font-semibold text-slate-500 shrink-0">${escapeHtml(shortTime)}</span>
+                  <input id="edit-name-${log.id}" type="text" value="${escapeHtml(log.meal_name)}" class="flex-1 rounded-xl border border-emerald-400 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs sm:text-sm font-semibold focus:outline-none" />
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <div>
+                    <label class="block text-[10px] font-bold text-[#f97316] mb-0.5">熱量 (kcal)</label>
+                    <input id="edit-cal-${log.id}" type="number" step="0.5" value="${round1(log.calories)}" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-right focus:outline-none" />
                   </div>
-                </td>
-              </tr>
+                  <div>
+                    <label class="block text-[10px] font-bold text-[#2563eb] mb-0.5">蛋白質 (g)</label>
+                    <input id="edit-pro-${log.id}" type="number" step="0.5" value="${round1(log.protein)}" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-right focus:outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-bold text-[#0d9488] mb-0.5">碳水 (g)</label>
+                    <input id="edit-carb-${log.id}" type="number" step="0.5" value="${round1(log.carbs)}" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-right focus:outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-bold text-[#ca8a04] dark:text-[#eab308] mb-0.5">脂肪 (g)</label>
+                    <input id="edit-fat-${log.id}" type="number" step="0.5" value="${round1(log.fat)}" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-right focus:outline-none" />
+                  </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-0.5">
+                  <button onclick="cancelInlineEdit()" class="px-3.5 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-300 transition">取消</button>
+                  <button onclick="saveInlineEdit('${log.id}')" class="px-4 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500 shadow-sm transition">✓ 儲存修改</button>
+                </div>
+              </div>
             `;
           }
 
@@ -2211,28 +2184,62 @@
             (f) => String(f.name || "").trim() === String(log.meal_name || "").trim()
           );
           const starBtn = isFav
-            ? `<button onclick="addLogToFavorites('${log.id}')" title="已在常用飲食庫中" class="p-1.5 rounded-lg text-base leading-none text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-500/10 transition active:scale-95">★</button>`
-            : `<button onclick="addLogToFavorites('${log.id}')" title="一鍵加入常用飲食庫" class="p-1.5 rounded-lg text-base leading-none text-slate-400 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-500/10 transition active:scale-95">☆</button>`;
+            ? `<button type="button" onclick="addLogToFavorites('${log.id}')" title="已在常用飲食庫中" class="p-1.5 rounded-lg text-base leading-none text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-500/10 transition active:scale-95">★</button>`
+            : `<button type="button" onclick="addLogToFavorites('${log.id}')" title="一鍵加入常用飲食庫" class="p-1.5 rounded-lg text-base leading-none text-slate-400 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-500/10 transition active:scale-95">☆</button>`;
+
+          const editBtn = `<button type="button" onclick="startInlineEdit('${log.id}')" title="編輯" class="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition active:scale-95">✏️</button>`;
 
           return `
-            <tr class="hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition-colors">
-              <td class="py-3 px-4 font-mono text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">${escapeHtml(shortTime)}</td>
-              <td class="py-3 px-4 font-semibold text-slate-800 dark:text-slate-100 min-w-[160px] max-w-[240px] whitespace-normal leading-relaxed" style="word-break: normal; overflow-wrap: break-word;">${escapeHtml(log.meal_name)}</td>
-              <td class="py-3 px-3 text-right font-extrabold text-[#f97316] whitespace-nowrap">${round1(log.calories).toFixed(1)}</td>
-              <td class="py-3 px-3 text-right font-semibold text-[#2563eb] whitespace-nowrap">${round1(log.protein).toFixed(1)}</td>
-              <td class="py-3 px-3 text-right font-semibold text-[#0d9488] whitespace-nowrap">${round1(log.carbs).toFixed(1)}</td>
-              <td class="py-3 px-3 text-right font-semibold text-[#ca8a04] dark:text-[#eab308] whitespace-nowrap">${round1(log.fat).toFixed(1)}</td>
-              <td class="py-3 px-4 text-center whitespace-nowrap">
-                <div class="flex items-center justify-center gap-1">
-                  ${starBtn}
-                  <button onclick="startInlineEdit('${log.id}')" title="編輯" class="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition">✏️</button>
-                  <button onclick="deleteDailyLog('${log.id}')" title="刪除" class="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition">🗑️</button>
+            <div class="swipe-delete-item" data-log-id="${log.id}">
+              <!-- 底層左滑顯示的紅色刪除按鈕 -->
+              <div class="swipe-delete-actions">
+                <button
+                  type="button"
+                  onclick="deleteDailyLog('${log.id}')"
+                  class="w-[80px] h-full bg-red-500 hover:bg-red-600 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center active:bg-red-700 transition"
+                >
+                  刪除
+                </button>
+              </div>
+
+              <!-- 上層可左滑內容列 -->
+              <div class="swipe-delete-content bg-white dark:bg-slate-900 hover:bg-slate-50/90 dark:hover:bg-slate-800/40 select-none">
+                <!-- 桌面版：對齊 7 欄表格列 -->
+                <div class="hidden md:grid grid-cols-[72px_minmax(180px,1fr)_88px_84px_76px_76px_88px] items-center gap-2 px-5 py-3 text-sm">
+                  <div class="font-mono text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">${escapeHtml(shortTime)}</div>
+                  <div class="font-semibold text-slate-800 dark:text-slate-100 whitespace-normal leading-relaxed" style="word-break: normal; overflow-wrap: break-word;">${escapeHtml(log.meal_name)}</div>
+                  <div class="text-right font-extrabold text-[#f97316] whitespace-nowrap">${round1(log.calories).toFixed(1)}</div>
+                  <div class="text-right font-semibold text-[#2563eb] whitespace-nowrap">${round1(log.protein).toFixed(1)}</div>
+                  <div class="text-right font-semibold text-[#0d9488] whitespace-nowrap">${round1(log.carbs).toFixed(1)}</div>
+                  <div class="text-right font-semibold text-[#ca8a04] dark:text-[#eab308] whitespace-nowrap">${round1(log.fat).toFixed(1)}</div>
+                  <div class="flex items-center justify-center gap-1">${starBtn}${editBtn}</div>
                 </div>
-              </td>
-            </tr>
+
+                <!-- 手機版：無需橫向捲動、餐點名稱自然橫排換行，左滑流暢刪除 -->
+                <div class="md:hidden px-4 py-3 space-y-1.5">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-baseline gap-2 min-w-0 flex-1">
+                      <span class="font-mono text-[11px] font-semibold text-slate-400 shrink-0">${escapeHtml(shortTime)}</span>
+                      <span class="text-sm font-bold text-slate-900 dark:text-white leading-snug whitespace-normal" style="word-break: normal; overflow-wrap: break-word;">${escapeHtml(log.meal_name)}</span>
+                    </div>
+                    <div class="flex items-center gap-0.5 shrink-0 -mt-1">
+                      ${starBtn}${editBtn}
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1 pl-[42px] text-xs font-bold">
+                    <span class="text-[#f97316]">🔥 ${round1(log.calories).toFixed(1)} kcal</span>
+                    <span class="text-[#2563eb]">P ${round1(log.protein).toFixed(1)}g</span>
+                    <span class="text-[#0d9488]">C ${round1(log.carbs).toFixed(1)}g</span>
+                    <span class="text-[#ca8a04] dark:text-[#eab308]">F ${round1(log.fat).toFixed(1)}g</span>
+                  </div>
+                </div>
+              </div>
+            </div>
           `;
         })
         .join("");
+
+      bindSwipeDeleteOnContainer(listEl, 80);
     }
 
     window.addLogToFavorites = async function (id) {
@@ -2259,8 +2266,15 @@
       }
     };
 
-    window.startInlineEdit = (id) => { editingLogId = id; renderDailyLogsTable(); };
-    window.cancelInlineEdit = () => { editingLogId = null; renderDailyLogsTable(); };
+    window.startInlineEdit = (id) => {
+      closeAllSwipeItems();
+      editingLogId = id;
+      renderDailyLogsTable();
+    };
+    window.cancelInlineEdit = () => {
+      editingLogId = null;
+      renderDailyLogsTable();
+    };
 
     window.saveInlineEdit = async function (id) {
       const name = document.getElementById(`edit-name-${id}`)?.value.trim() || "未命名餐點";
@@ -2274,6 +2288,7 @@
     };
 
     window.deleteDailyLog = async function (id) {
+      closeAllSwipeItems();
       await removeDailyLog(id);
       showToast("已刪除該筆紀錄", "info");
     };
@@ -2330,7 +2345,6 @@
           .join("");
       }
 
-      // 逐日明細表
       const histTbody = document.getElementById("history-table-tbody");
       if (histTbody) {
         histTbody.innerHTML = [...rows]
@@ -2338,20 +2352,19 @@
           .map(
             (r) => `
               <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                <td class="py-2.5 px-4 font-mono text-xs font-semibold text-slate-700 dark:text-slate-200">${r.date}</td>
-                <td class="py-2.5 px-3 text-center text-xs text-slate-500">${r.count}</td>
-                <td class="py-2.5 px-3 text-right font-bold text-[#f97316]">${r.calories.toFixed(1)}</td>
-                <td class="py-2.5 px-3 text-right font-semibold text-[#2563eb]">${r.protein.toFixed(1)}</td>
-                <td class="py-2.5 px-3 text-right font-semibold text-[#0d9488]">${r.carbs.toFixed(1)}</td>
-                <td class="py-2.5 px-3 text-right font-semibold text-[#ca8a04] dark:text-[#eab308]">${r.fat.toFixed(1)}</td>
-                <td class="py-2.5 px-4 text-center text-xs">${r.creatine ? "✅" : "—"}</td>
+                <td class="py-2.5 px-4 font-mono text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">${r.date}</td>
+                <td class="py-2.5 px-3 text-center text-xs text-slate-500 whitespace-nowrap">${r.count}</td>
+                <td class="py-2.5 px-3 text-right font-bold text-[#f97316] whitespace-nowrap">${r.calories.toFixed(1)}</td>
+                <td class="py-2.5 px-3 text-right font-semibold text-[#2563eb] whitespace-nowrap">${r.protein.toFixed(1)}</td>
+                <td class="py-2.5 px-3 text-right font-semibold text-[#0d9488] whitespace-nowrap">${r.carbs.toFixed(1)}</td>
+                <td class="py-2.5 px-3 text-right font-semibold text-[#ca8a04] dark:text-[#eab308] whitespace-nowrap">${r.fat.toFixed(1)}</td>
+                <td class="py-2.5 px-4 text-center text-xs whitespace-nowrap">${r.creatine ? "✅" : "—"}</td>
               </tr>
             `
           )
           .join("");
       }
 
-      // Chart.js 圖表
       if (typeof Chart === "undefined") return;
       const isDark = document.documentElement.classList.contains("dark");
       const textColor = isDark ? "#94a3b8" : "#64748b";
@@ -2820,7 +2833,6 @@ ${comboContext}
       showToast(!cur ? `${selectedDate} 肌酸已確認服用！` : "已取消今日肌酸勾選", !cur ? "success" : "info");
     };
 
-    // 區塊 A：InBody 上傳與手動儲存
     window.onInbodyFileSelected = async function (event) {
       const file = event.target.files?.[0];
       if (!file) return;
@@ -2901,7 +2913,6 @@ ${comboContext}
       showToast("已儲存身體數據與每日目標");
     };
 
-    // 區塊 B：最愛食物 CRUD
     window.onNewFavMacroInput = function () {
       if (window.favCalManuallyEdited) return;
       const p = toNum(document.getElementById("new-fav-pro")?.value);
@@ -2949,12 +2960,12 @@ ${comboContext}
     };
 
     window.deleteFavoriteFood = async function (id) {
+      closeAllSwipeItems();
       delete comboBuilderSelection[id];
       await removeFavoriteFood(id);
       showToast("已刪除最愛食物", "info");
     };
 
-    // 區塊 C：LEGO 組合餐
     window.toggleComboBuilderItem = function (foodId, checked) {
       if (checked) comboBuilderSelection[foodId] = 1;
       else delete comboBuilderSelection[foodId];
@@ -3017,7 +3028,6 @@ ${comboContext}
       showToast("已刪除組合餐", "info");
     };
 
-    // 手動新增餐點 Modal
     window.openManualModal = function () {
       window.manualCalEdited = false;
       ["manual-name", "manual-pro", "manual-carb", "manual-fat", "manual-cal"].forEach((id) => {
@@ -3328,9 +3338,7 @@ ${comboContext}
     };
 
     // ==========================================
-    // 14. 啟動初始化
-    // ==========================================
-    // 14. 產生 Safari 主畫面 180x180 可愛蘋果 PNG Icon 與啟動初始化
+    // 14. 產生 Safari 主畫面 180x180 鼠尾草綠蘋果量尺 PNG Icon 與啟動初始化
     // ==========================================
     function generateAppleTouchIcon() {
       try {
@@ -3340,79 +3348,120 @@ ${comboContext}
         const ctx = canvas.getContext("2d");
         if (!ctx) return;
 
-        // 柔和暖白/淺綠漸層背景
+        // 鼠尾草綠至薄荷綠漸層背景
         const grad = ctx.createLinearGradient(0, 0, 180, 180);
-        grad.addColorStop(0, "#f0fdf4");
-        grad.addColorStop(1, "#fefce8");
+        grad.addColorStop(0, "#88aa91");
+        grad.addColorStop(0.55, "#85b8a8");
+        grad.addColorStop(1, "#84c8bc");
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, 180, 180);
 
-        // 嫩綠葉子
-        ctx.fillStyle = "#22c55e";
-        ctx.beginPath();
-        ctx.moveTo(90, 54);
-        ctx.bezierCurveTo(92, 38, 106, 28, 118, 28);
-        ctx.bezierCurveTo(116, 42, 104, 52, 90, 54);
-        ctx.fill();
+        // 微弱立體高光
+        const bevel = ctx.createLinearGradient(0, 0, 0, 180);
+        bevel.addColorStop(0, "rgba(255,255,255,0.16)");
+        bevel.addColorStop(0.25, "rgba(255,255,255,0)");
+        bevel.addColorStop(0.85, "rgba(0,0,0,0)");
+        bevel.addColorStop(1, "rgba(0,0,0,0.12)");
+        ctx.fillStyle = bevel;
+        ctx.fillRect(0, 0, 180, 180);
+
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 4.6;
 
         // 蘋果蒂頭
-        ctx.strokeStyle = "#78350f";
-        ctx.lineWidth = 6;
-        ctx.lineCap = "round";
         ctx.beginPath();
-        ctx.moveTo(90, 56);
-        ctx.quadraticCurveTo(88, 42, 82, 34);
+        ctx.moveTo(90, 66);
+        ctx.bezierCurveTo(89, 52, 84, 44, 77, 38);
         ctx.stroke();
 
-        // 圓潤可愛小紅蘋果本體
-        ctx.fillStyle = "#ef4444";
+        // 右上葉子輪廓與葉脈
         ctx.beginPath();
-        ctx.moveTo(90, 58);
-        ctx.bezierCurveTo(65, 50, 42, 70, 45, 102);
-        ctx.bezierCurveTo(48, 134, 68, 152, 84, 148);
-        ctx.bezierCurveTo(88, 147, 92, 147, 96, 148);
-        ctx.bezierCurveTo(112, 152, 132, 134, 135, 102);
-        ctx.bezierCurveTo(138, 70, 115, 50, 90, 58);
-        ctx.fill();
+        ctx.moveTo(92, 58);
+        ctx.bezierCurveTo(94, 38, 112, 31, 129, 27);
+        ctx.bezierCurveTo(127, 46, 116, 61, 95, 62);
+        ctx.stroke();
 
-        // 光澤反光
         ctx.save();
-        ctx.translate(68, 82);
-        ctx.rotate(-0.35);
-        ctx.fillStyle = "rgba(255, 255, 255, 0.32)";
+        ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.ellipse(0, 0, 8, 14, 0, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.moveTo(95, 57);
+        ctx.bezierCurveTo(104, 49, 114, 43, 122, 39);
+        ctx.stroke();
         ctx.restore();
 
-        // 微笑雙眼與嘴巴
-        ctx.fillStyle = "#1e293b";
+        // 蘋果上半部輪廓
         ctx.beginPath();
-        ctx.arc(76, 102, 5, 0, Math.PI * 2);
-        ctx.arc(104, 102, 5, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.strokeStyle = "#1e293b";
-        ctx.lineWidth = 4.5;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(82, 114);
-        ctx.quadraticCurveTo(90, 123, 98, 114);
+        ctx.moveTo(51, 98);
+        ctx.bezierCurveTo(49, 74, 68, 58, 84, 66);
+        ctx.bezierCurveTo(88, 68, 92, 68, 96, 66);
+        ctx.bezierCurveTo(112, 58, 131, 74, 129, 98);
         ctx.stroke();
 
-        // 右上角閃亮星光
-        ctx.fillStyle = "#f59e0b";
+        // 蘋果左肩光澤弧線
+        ctx.save();
+        ctx.lineWidth = 3.5;
         ctx.beginPath();
-        ctx.moveTo(138, 40);
-        ctx.lineTo(141, 48);
-        ctx.lineTo(149, 51);
-        ctx.lineTo(141, 54);
-        ctx.lineTo(138, 62);
-        ctx.lineTo(135, 54);
-        ctx.lineTo(127, 51);
-        ctx.lineTo(135, 48);
-        ctx.closePath();
-        ctx.fill();
+        ctx.moveTo(61, 88);
+        ctx.bezierCurveTo(61, 78, 68, 72, 75, 70);
+        ctx.stroke();
+        ctx.restore();
+
+        // 蘋果下半部輪廓
+        ctx.beginPath();
+        ctx.moveTo(56, 116);
+        ctx.bezierCurveTo(62, 135, 76, 146, 86, 142);
+        ctx.bezierCurveTo(89, 141, 91, 141, 94, 142);
+        ctx.bezierCurveTo(104, 146, 118, 135, 124, 114);
+        ctx.stroke();
+
+        // 量尺背面繞過左右兩側
+        ctx.beginPath();
+        ctx.moveTo(50, 86);
+        ctx.bezierCurveTo(39, 90, 36, 96, 42, 103);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(127, 69);
+        ctx.bezierCurveTo(141, 72, 145, 78, 140, 85);
+        ctx.stroke();
+
+        // 量尺正面環繞帶（上緣與下緣）
+        ctx.beginPath();
+        ctx.moveTo(38, 97);
+        ctx.lineTo(38, 115);
+        ctx.bezierCurveTo(38, 124, 58, 126, 95, 117);
+        ctx.bezierCurveTo(127, 109, 142, 102, 142, 93);
+        ctx.lineTo(142, 78);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(38, 97);
+        ctx.bezierCurveTo(38, 106, 58, 108, 95, 99);
+        ctx.bezierCurveTo(127, 91, 142, 84, 142, 78);
+        ctx.stroke();
+
+        // 量尺刻度線
+        ctx.save();
+        ctx.lineWidth = 3.2;
+        const ticks = [
+          [51, 104, 51, 114],
+          [62, 104, 62, 111],
+          [73, 103, 73, 114],
+          [84, 101, 84, 108],
+          [95, 99, 95, 110],
+          [106, 96, 106, 103],
+          [117, 93, 117, 104],
+          [128, 89, 128, 96]
+        ];
+        ticks.forEach(([x1, y1, x2, y2]) => {
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        });
+        ctx.restore();
 
         const pngUrl = canvas.toDataURL("image/png");
         const link = document.getElementById("apple-touch-icon-link");
