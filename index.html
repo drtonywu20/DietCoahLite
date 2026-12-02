@@ -182,15 +182,26 @@
       <!-- 側邊欄滾動內容區 -->
       <div id="sidebar-scroll-area" class="flex-1 overflow-y-auto p-3.5 space-y-3.5">
 
-        <!-- 帳號連動：Google 帳號雲端同步與 API 設定 -->
-        <div id="google-account-panel" class="rounded-2xl border border-[#e2e8f0] dark:border-slate-800 bg-gradient-to-br from-slate-50 to-white dark:from-slate-900 dark:to-slate-950 p-3.5 shadow-sm">
-          <!-- JS 動態渲染 Google 帳號登入狀態與設定 -->
-        </div>
+        <!-- 帳號連動：Google 帳號雲端同步與 AI 設定（預設收合） -->
+        <details id="sec-account-sync" class="group rounded-2xl border border-[#e2e8f0] dark:border-slate-800 bg-gradient-to-br from-slate-50 to-white dark:from-slate-900 dark:to-slate-950 shadow-sm overflow-hidden">
+          <summary class="cursor-pointer select-none px-3.5 py-3 text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center justify-between gap-2 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition">
+            <span class="flex items-center gap-1.5 min-w-0">
+              <span>🔐</span><span class="truncate">Google 帳號與 AI 設定</span>
+            </span>
+            <span class="flex items-center gap-1.5 shrink-0">
+              <span id="account-sync-summary-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 max-w-[96px] truncate">連線中</span>
+              <span class="text-[10px] text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+            </span>
+          </summary>
+          <div id="google-account-panel" class="p-3.5 pt-2.5 border-t border-slate-200/70 dark:border-slate-800/80">
+            <!-- JS 動態渲染 Google 帳號登入狀態與 AI 金鑰模型設定 -->
+          </div>
+        </details>
 
-        <!-- 區塊 A：體態目標與 InBody 動態分析（預設閉合） -->
+        <!-- 體態目標與 InBody 動態分析（預設閉合） -->
         <details id="sec-inbody" class="group rounded-2xl border border-[#e2e8f0] dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 overflow-hidden">
           <summary class="cursor-pointer select-none px-3.5 py-3 text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center justify-between hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition">
-            <span class="flex items-center gap-1.5"><span>📊</span><span>區塊 A：體態目標與 InBody</span></span>
+            <span class="flex items-center gap-1.5"><span>📊</span><span>體態目標與 InBody</span></span>
             <span class="text-[10px] text-slate-400 group-open:rotate-180 transition-transform">▼</span>
           </summary>
           <div class="p-3.5 pt-2 space-y-3 border-t border-slate-200/70 dark:border-slate-800/80">
@@ -279,11 +290,11 @@
           </div>
         </details>
 
-        <!-- 區塊 B：我的最愛食物庫管理（唯一預設展開） -->
+        <!-- 我的最愛食物庫管理（唯一預設展開） -->
         <details id="sec-favorites" open class="group rounded-2xl border border-[#e2e8f0] dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 overflow-hidden">
           <summary class="cursor-pointer select-none px-3.5 py-3 text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center justify-between hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition">
             <span class="flex items-center gap-1.5">
-              <span>⭐</span><span>區塊 B：我的最愛食物庫</span>
+              <span>⭐</span><span>我的最愛食物庫</span>
               <span id="sidebar-fav-badge" class="px-1.5 py-0.5 rounded-full text-[10px] bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 font-bold">0</span>
             </span>
             <span class="text-[10px] text-slate-400 group-open:rotate-180 transition-transform">▼</span>
@@ -334,11 +345,11 @@
           </div>
         </details>
 
-        <!-- 區塊 C：🧩 常吃組合餐管理 (LEGO 模組化綁定)（預設閉合） -->
+        <!-- 常吃組合餐管理 (LEGO 模組化綁定)（預設閉合） -->
         <details id="sec-combos" class="group rounded-2xl border border-[#e2e8f0] dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 overflow-hidden">
           <summary class="cursor-pointer select-none px-3.5 py-3 text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center justify-between hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition">
             <span class="flex items-center gap-1.5">
-              <span>🧩</span><span>區塊 C：常吃組合餐 (LEGO)</span>
+              <span>🧩</span><span>常吃組合餐 (LEGO)</span>
               <span id="sidebar-combo-badge" class="px-1.5 py-0.5 rounded-full text-[10px] bg-violet-100 dark:bg-violet-500/20 text-violet-700 dark:text-violet-300 font-bold">0</span>
             </span>
             <span class="text-[10px] text-slate-400 group-open:rotate-180 transition-transform">▼</span>
@@ -373,10 +384,10 @@
           </div>
         </details>
 
-        <!-- 區塊 D：資料備份與還原（預設閉合） -->
+        <!-- 資料備份與還原（預設閉合） -->
         <details id="sec-backup" class="group rounded-2xl border border-[#e2e8f0] dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 overflow-hidden">
           <summary class="cursor-pointer select-none px-3.5 py-3 text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center justify-between hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition">
-            <span class="flex items-center gap-1.5"><span>💾</span><span>區塊 D：資料備份與還原</span></span>
+            <span class="flex items-center gap-1.5"><span>💾</span><span>資料備份與還原</span></span>
             <span class="text-[10px] text-slate-400 group-open:rotate-180 transition-transform">▼</span>
           </summary>
           <div class="p-3.5 pt-2 space-y-3 border-t border-slate-200/70 dark:border-slate-800/80">
@@ -407,8 +418,8 @@
 
       <!-- 頂部導覽列 -->
       <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md border-b border-[#e2e8f0] dark:border-slate-800">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-col gap-3">
-          <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 sm:py-3">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
             <!-- 左側：展開側邊欄按鈕 + 鼠尾草綠蘋果量尺 Icon + 標題 -->
             <div class="flex items-center gap-2.5 min-w-0">
               <button onclick="openMobileSidebar()" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition shrink-0" aria-label="開啟側邊欄">
@@ -452,33 +463,23 @@
               </div>
             </div>
 
-            <!-- 右側：AI 剩餘額度推薦按鈕 + 日期切換 + 主題切換 -->
-            <div class="flex flex-wrap items-center gap-2">
-              <button onclick="openRecommenderModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-xs sm:text-sm font-bold shadow-sm shadow-indigo-500/20 active:scale-95 transition">
-                <span>🤖</span><span>剩餘額度該吃什麼？</span>
-              </button>
-
-              <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200/80 dark:border-slate-800">
-                <button onclick="shiftDate(-1)" title="前一天" class="px-2 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 hover:shadow-sm transition active:scale-95">
+            <!-- 右側：日期切換（手機端放大且單行顯示）+ 主題切換 -->
+            <div class="flex items-center gap-2 w-full md:w-auto flex-nowrap">
+              <div class="flex-1 md:flex-initial flex items-center justify-between gap-1 sm:gap-1.5 bg-slate-100 dark:bg-slate-900 p-1.5 sm:p-1 rounded-xl border border-slate-200/80 dark:border-slate-800 min-w-0">
+                <button onclick="shiftDate(-1)" title="前一天" class="px-2.5 sm:px-2 py-1.5 sm:py-1 rounded-lg text-sm sm:text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 hover:shadow-sm transition active:scale-95 shrink-0">
                   ◀
                 </button>
-                <input type="date" id="date-picker" onchange="onDatePickerChange()" class="bg-transparent text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 px-1 py-0.5 rounded-lg focus:outline-none cursor-pointer" />
-                <button onclick="shiftDate(1)" title="後一天" class="px-2 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 hover:shadow-sm transition active:scale-95">
+                <input type="date" id="date-picker" onchange="onDatePickerChange()" class="flex-1 md:flex-initial min-w-0 bg-transparent text-base sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 px-1 py-1 sm:py-0.5 rounded-lg focus:outline-none cursor-pointer text-center" />
+                <button onclick="shiftDate(1)" title="後一天" class="px-2.5 sm:px-2 py-1.5 sm:py-1 rounded-lg text-sm sm:text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 hover:shadow-sm transition active:scale-95 shrink-0">
                   ▶
                 </button>
-                <button onclick="goToToday()" class="ml-0.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition active:scale-95">
+                <button onclick="goToToday()" class="ml-0.5 px-3 sm:px-2.5 py-1.5 sm:py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition active:scale-95 shrink-0 whitespace-nowrap">
                   今天
                 </button>
               </div>
 
-              <button onclick="toggleTheme()" title="切換亮色 / 深色模式" class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-slate-700 dark:text-amber-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition active:scale-95">
+              <button onclick="toggleTheme()" title="切換亮色 / 深色模式" class="shrink-0 inline-flex items-center justify-center w-10 h-10 sm:w-9 sm:h-9 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-slate-700 dark:text-amber-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition active:scale-95">
                 <span class="theme-icon">🌙</span>
-              </button>
-
-              <!-- Google 帳號狀態 / 快速登入按鈕 -->
-              <button id="header-google-btn" onclick="onHeaderAccountClick()" title="Google 帳號雲端同步" class="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm transition active:scale-95">
-                <span class="text-sm font-black text-blue-600">G</span>
-                <span>登入同步</span>
               </button>
             </div>
           </div>
@@ -498,15 +499,20 @@
         <section id="ai-chat-card" class="bg-white dark:bg-slate-900 rounded-2xl border border-[#e2e8f0] dark:border-slate-800 shadow-sm overflow-hidden transition-all duration-300">
           <div class="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-900/80">
             <div class="flex items-center gap-2 min-w-0">
-              <span class="text-base">📸</span>
+              <span class="text-base shrink-0">📸</span>
               <h2 class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white truncate">AI 飲食分析聊天室</h2>
-              <span id="chat-idle-hint" class="hidden sm:inline text-[11px] text-slate-400 dark:text-slate-500 truncate">
+              <span id="chat-idle-hint" class="hidden md:inline text-[11px] text-slate-400 dark:text-slate-500 truncate">
                 — 拍照、Ctrl+V 貼圖或打字記餐，自動對照最愛食物與組合餐
               </span>
             </div>
-            <button id="btn-reset-chat" onclick="resetChat()" class="hidden px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-300/80 dark:hover:bg-slate-700 transition active:scale-95 shrink-0">
-              🔄 清空並收合
-            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="openRecommenderModal()" class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-[11px] sm:text-xs font-bold shadow-sm shadow-indigo-500/20 active:scale-95 transition whitespace-nowrap">
+                <span>🤖</span><span>剩餘額度該吃什麼？</span>
+              </button>
+              <button id="btn-reset-chat" onclick="resetChat()" class="hidden px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-300/80 dark:hover:bg-slate-700 transition active:scale-95 shrink-0">
+                🔄 清空並收合
+              </button>
+            </div>
           </div>
 
           <div id="chat-thread-wrapper" class="chat-expand-wrap max-h-0 opacity-0 overflow-hidden bg-slate-50/60 dark:bg-slate-950/40">
@@ -1630,26 +1636,21 @@
 
     function renderGoogleAccountPanel() {
       const panel = document.getElementById("google-account-panel");
-      const headerBtn = document.getElementById("header-google-btn");
+      const summaryBadge = document.getElementById("account-sync-summary-badge");
       const isGoogleUser = Boolean(currentUser && !currentUser.isAnonymous);
       const wasGeminiSettingsOpen = Boolean(document.getElementById("sec-gemini-settings")?.open);
 
-      // 更新頂部導覽列按鈕
-      if (headerBtn) {
+      // 更新左側收合標題列的同步狀態徽章
+      if (summaryBadge) {
         if (isGoogleUser) {
-          const avatarHtml = currentUser.photoURL
-            ? `<img src="${escapeHtml(currentUser.photoURL)}" alt="頭像" onerror="this.style.display='none'" class="w-5 h-5 rounded-full object-cover" />`
-            : `<span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold flex items-center justify-center">G</span>`;
-          headerBtn.innerHTML = `
-            ${avatarHtml}
-            <span class="max-w-[76px] truncate">${escapeHtml(currentUser.displayName || "已同步")}</span>
-            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          `;
+          summaryBadge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 max-w-[104px] truncate";
+          summaryBadge.textContent = `● ${currentUser.displayName || "已同步"}`;
+        } else if (auth) {
+          summaryBadge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300";
+          summaryBadge.textContent = "未登入";
         } else {
-          headerBtn.innerHTML = `
-            <span class="text-sm font-black text-blue-600">G</span>
-            <span>登入同步</span>
-          `;
+          summaryBadge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300";
+          summaryBadge.textContent = "連線中";
         }
       }
 
@@ -1693,10 +1694,6 @@
       if (auth) {
         panel.innerHTML = `
           <div class="space-y-2.5">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-extrabold text-slate-900 dark:text-white">🔐 Google 帳號雲端連動</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300">未登入</span>
-            </div>
             <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
               登入 Google 帳號後，所有飲食紀錄、最愛食物與 InBody 目標將永久綁定您的帳號，換裝置或程式改版都不需再匯出 JSON。
             </p>
@@ -1713,10 +1710,6 @@
       // 狀態 3：Firebase 尚未初始化完成或發生連線異常
       panel.innerHTML = `
         <div class="space-y-1.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold text-slate-900 dark:text-white">☁️ Google 帳號雲端連動</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">連線中</span>
-          </div>
           <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
             正在連線至 Firebase 專案（dietcoachlite），若長時間未完成請重新整理頁面。
           </p>
@@ -2124,7 +2117,7 @@
       if (!box) return;
 
       if (!favoriteFoods.length) {
-        box.innerHTML = `<div class="text-[11px] text-slate-400 py-2">請先在區塊 B 新增常吃食物</div>`;
+        box.innerHTML = `<div class="text-[11px] text-slate-400 py-2">請先在「我的最愛食物庫」新增常吃食物</div>`;
         updateComboBuilderPreview();
         return;
       }
