@@ -832,12 +832,28 @@
     };
     const DEFAULT_GEMINI_API_KEY = ""; // 保持空白，切勿將 Gemini API Key 寫死在公開的 GitHub 程式碼中
     const GEMINI_KEY_STORAGE_KEY = "diet_coach_gemini_key_v1";
+    const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
+    const GEMINI_MODEL_STORAGE_KEY = "diet_coach_gemini_model_v1";
+    const GEMINI_MODEL_OPTIONS = [
+      { value: "gemini-3.8-flash", label: "gemini-3.8-flash（最新主力・推薦）" },
+      { value: "gemini-3.5-flash-lite", label: "gemini-3.5-flash-lite（輕量高速・省額度）" },
+      { value: "gemini-3.6-flash", label: "gemini-3.6-flash（穩定版）" },
+      { value: "gemini-3.1-flash-lite", label: "gemini-3.1-flash-lite（輕量備援）" },
+      { value: "gemini-3.1-pro-preview", label: "gemini-3.1-pro-preview（高精度 Pro）" }
+    ];
+    const GEMINI_MODEL_FALLBACKS = [
+      "gemini-3.8-flash",
+      "gemini-3.5-flash-lite",
+      "gemini-3.6-flash",
+      "gemini-3.1-flash-lite",
+      "gemini-3.1-pro-preview"
+    ];
 
     // ==========================================
     // 1. 預設資料與全域狀態
     // ==========================================
-    const CURRENT_SEED_VERSION = 4;
-    const LOCAL_STORAGE_KEY = "diet_coach_state_v4";
+    const LOCAL_STORAGE_KEY = "diet_coach_local_state_v3";
+    const CURRENT_SEED_VERSION = 3;
 
     const DEFAULT_PROFILE = {
       goal_type: "增肌",
@@ -850,98 +866,64 @@
       target_protein: 160,
       target_carbs: 370,
       target_fat: 70,
-      ai_advice: "2026/11/13 InBody 評分 84 分，骨骼肌 36.2kg、體脂率 14.8%、BMR 1750 kcal。搭配一週重訓 2-3 次與有氧 1 次，推估 TDEE 約 2550 kcal，採乾淨增肌（+200 kcal 微幅盈餘）設為 2750 kcal：蛋白質 160g（約體重 2.1 倍）、脂肪 70g 維持荷爾蒙，其餘 370g 碳水全力支援重訓表現與肌肝醣回補。",
-      favorites_seeded: true,
-      combos_seeded: true,
+      ai_advice:
+        "2026/11/13 InBody 評分 84 分，骨骼肌 36.2kg、體脂率 14.8%、BMR 1750 kcal。搭配一週重訓 2-3 次與有氧 1 次，推估 TDEE 約 2550 kcal，採乾淨增肌（+200 kcal 微幅盈餘）設為 2750 kcal：蛋白質 160g（約體重 2.1 倍）、脂肪 70g 維持荷爾蒙，其餘 370g 碳水全力支援重訓表現與肌肝醣回補。",
       seed_version: CURRENT_SEED_VERSION
     };
 
     const DEFAULT_FAVORITES = [
-      { name: "低脂牛奶", portion: "1份(290ml)", calories: 129, protein: 9.3, carbs: 13.9, fat: 4.1 },
-      { name: "蜜桃烏龍乳清蛋白", portion: "30g", calories: 100, protein: 15, carbs: 10.4, fat: 0.1 },
-      { name: "生椰拿鐵乳清", portion: "1份", calories: 93, protein: 16, carbs: 3.4, fat: 1.6 },
-      { name: "全家烤雞腿去皮", portion: "1隻", calories: 200, protein: 20, carbs: 12, fat: 8 }
+      { id: "local_fav_1", name: "低脂牛奶", portion: "1份(290ml)", calories: 129, protein: 9.3, carbs: 13.9, fat: 4.1 },
+      { id: "local_fav_2", name: "蜜桃烏龍乳清蛋白", portion: "30g", calories: 100, protein: 15, carbs: 10.4, fat: 0.1 },
+      { id: "local_fav_3", name: "生椰拿鐵乳清", portion: "1份", calories: 93, protein: 16, carbs: 3.4, fat: 1.6 },
+      { id: "local_fav_4", name: "全家烤雞腿去皮", portion: "1隻", calories: 200, protein: 20, carbs: 12, fat: 8 }
     ];
 
-    const DEFAULT_LOGS = [
-      { date: "2026-11-27", timestamp: "11:45:00", meal_name: "生椰拿鐵乳清", calories: 93, protein: 16, carbs: 3.4, fat: 1.6 },
-      { date: "2026-11-27", timestamp: "11:45:00", meal_name: "生椰拿鐵乳清", calories: 93, protein: 16, carbs: 3.4, fat: 1.6 },
-      { date: "2026-11-27", timestamp: "11:45:00", meal_name: "溏心蛋", calories: 75, protein: 6.3, carbs: 0.6, fat: 5 }
+    const DEFAULT_COMBOS = [
+      {
+        id: "local_combo_1",
+        name: "蜜桃烏龍高蛋白牛奶",
+        items: [
+          { foodId: "local_fav_1", name: "低脂牛奶", portion: "1份(290ml)", multiplier: 1, calories: 129, protein: 9.3, carbs: 13.9, fat: 4.1 },
+          { foodId: "local_fav_2", name: "蜜桃烏龍乳清蛋白", portion: "30g", multiplier: 1, calories: 100, protein: 15, carbs: 10.4, fat: 0.1 }
+        ],
+        calories: 229,
+        protein: 24.3,
+        carbs: 24.3,
+        fat: 4.2
+      },
+      {
+        id: "local_combo_2",
+        name: "生椰拿鐵高蛋白牛奶",
+        items: [
+          { foodId: "local_fav_1", name: "低脂牛奶", portion: "1份(290ml)", multiplier: 1, calories: 129, protein: 9.3, carbs: 13.9, fat: 4.1 },
+          { foodId: "local_fav_3", name: "生椰拿鐵乳清", portion: "1份", multiplier: 1, calories: 93, protein: 16, carbs: 3.4, fat: 1.6 }
+        ],
+        calories: 222,
+        protein: 25.3,
+        carbs: 17.3,
+        fat: 5.7
+      }
     ];
 
-    function buildDefaultCombos(favList) {
-      const findFav = (name) => favList.find((f) => f.name === name);
-      const milk = findFav("低脂牛奶");
-      const peach = findFav("蜜桃烏龍乳清蛋白");
-      const coconut = findFav("生椰拿鐵乳清");
-      const combos = [];
-
-      if (milk && peach) {
-        combos.push({
-          name: "蜜桃烏龍高蛋白牛奶",
-          items: [
-            { foodId: milk.id || "local_fav_1", name: milk.name, portion: milk.portion, multiplier: 1, calories: milk.calories, protein: milk.protein, carbs: milk.carbs, fat: milk.fat },
-            { foodId: peach.id || "local_fav_2", name: peach.name, portion: peach.portion, multiplier: 1, calories: peach.calories, protein: peach.protein, carbs: peach.carbs, fat: peach.fat }
-          ],
-          calories: round1(milk.calories + peach.calories),
-          protein: round1(milk.protein + peach.protein),
-          carbs: round1(milk.carbs + peach.carbs),
-          fat: round1(milk.fat + peach.fat)
-        });
-      }
-      if (milk && coconut) {
-        combos.push({
-          name: "生椰拿鐵高蛋白牛奶",
-          items: [
-            { foodId: milk.id || "local_fav_1", name: milk.name, portion: milk.portion, multiplier: 1, calories: milk.calories, protein: milk.protein, carbs: milk.carbs, fat: milk.fat },
-            { foodId: coconut.id || "local_fav_3", name: coconut.name, portion: coconut.portion, multiplier: 1, calories: coconut.calories, protein: coconut.protein, carbs: coconut.carbs, fat: coconut.fat }
-          ],
-          calories: round1(milk.calories + coconut.calories),
-          protein: round1(milk.protein + coconut.protein),
-          carbs: round1(milk.carbs + coconut.carbs),
-          fat: round1(milk.fat + coconut.fat)
-        });
-      }
-      return combos;
-    }
-
-    window.favCalManuallyEdited = false;
-    window.manualCalEdited = false;
-
-    let db = null;
+    let app = null;
     let auth = null;
+    let db = null;
     let currentUser = null;
+    let appId = "dietcoachlite";
     let useCloud = false;
     let isCustomFirebaseMode = false;
-    let activeUnsubscribers = [];
-    const appId = typeof __app_id !== "undefined" ? __app_id : "diet-coach-app";
+    let firestoreUnsubs = [];
 
     let userProfile = { ...DEFAULT_PROFILE };
-    let favoriteFoods = [];
-    let favoriteCombos = [];
+    let favoriteFoods = DEFAULT_FAVORITES.map((f) => ({ ...f }));
+    let favoriteCombos = DEFAULT_COMBOS.map((c) => ({ ...c, items: c.items.map((i) => ({ ...i })) }));
     let dailyLogs = [];
     let dailyCheckins = {};
     let usageStats = {};
 
     let selectedDate = getTwTodayStr();
     let editingLogId = null;
-    let stagedInbodyBase64 = null;
-    let stagedInbodyMime = "image/jpeg";
-
-    // 聊天室狀態
-    let chatMessages = [];
-    let stagedChatImages = [];
-    let pendingFoodData = null;
-    let isAiThinking = false;
-
-    // 組合餐建構器狀態
     let comboBuilderSelection = {};
-
-    // 推薦視窗狀態
-    let selectedRecScenario = "超商搭配 (7-11/全家)";
-    let lastRecommendations = [];
-
-    // Cover Flow 狀態
     let currentCarouselItems = [];
     let activeCoverFlowIndex = 0;
     let cfIsDragging = false;
@@ -949,30 +931,25 @@
     let cfStartX = 0;
     let cfStartScrollLeft = 0;
 
-    // 左滑刪除開啟狀態追蹤（最愛食物庫與飲食明細共用）
-    let openSwipeEl = null;
-
-    // Chart.js 實例
     let caloriesChartInstance = null;
     let macrosChartInstance = null;
 
+    let chatMessages = [];
+    let stagedChatImages = [];
+    let pendingFoodData = null;
+    let isAiThinking = false;
+
+    let stagedInbodyBase64 = "";
+    let stagedInbodyMime = "image/jpeg";
+    let selectedRecScenario = "超商搭配 (7-11/全家)";
+    let lastRecommendations = [];
+
+    window.favCalManuallyEdited = false;
+    window.manualCalEdited = false;
+
     // ==========================================
-    // 2. 基礎工具函式
+    // 2. 工具函式（台灣時區、數值、圖片壓縮、Toast、左滑刪除、本機存取）
     // ==========================================
-    function round1(n) {
-      const v = Number(n);
-      return Number.isFinite(v) ? Math.round(v * 10) / 10 : 0;
-    }
-
-    function toNum(v, fallback = 0) {
-      const n = Number(v);
-      return Number.isFinite(n) ? n : fallback;
-    }
-
-    function calcMacrosCalories(p, c, f) {
-      return round1(toNum(p) * 4 + toNum(c) * 4 + toNum(f) * 9);
-    }
-
     function getTwDateObj() {
       const now = new Date();
       const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
@@ -981,15 +958,25 @@
 
     function getTwTodayStr() {
       const d = getTwDateObj();
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      return `${y}-${m}-${day}`;
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     }
 
     function getTwTimeStr() {
       const d = getTwDateObj();
       return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
+    }
+
+    function toNum(v, fallback = 0) {
+      const n = Number(v);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function round1(v) {
+      return Math.round(toNum(v, 0) * 10) / 10;
+    }
+
+    function calcMacrosCalories(p, c, f) {
+      return Math.round(toNum(p) * 4 + toNum(c) * 4 + toNum(f) * 9);
     }
 
     function escapeHtml(str) {
@@ -1001,249 +988,214 @@
         .replace(/'/g, "&#39;");
     }
 
-    function showToast(message, type = "success") {
-      const container = document.getElementById("toast-container");
-      if (!container) return;
-      const el = document.createElement("div");
-      const colorMap = {
-        success: "bg-slate-900 dark:bg-emerald-600 text-white",
-        error: "bg-red-600 text-white",
-        info: "bg-indigo-600 text-white"
-      };
-      const iconMap = { success: "✅", error: "⚠️", info: "💡" };
-      el.className = `pointer-events-auto px-4 py-2.5 rounded-2xl shadow-lg text-xs sm:text-sm font-bold flex items-center gap-2 transition-all duration-300 translate-y-2 opacity-0 ${colorMap[type] || colorMap.success}`;
-      el.innerHTML = `<span>${iconMap[type] || "✅"}</span><span>${escapeHtml(message)}</span>`;
-      container.appendChild(el);
-      requestAnimationFrame(() => {
-        el.classList.remove("translate-y-2", "opacity-0");
-      });
-      setTimeout(() => {
-        el.classList.add("translate-y-2", "opacity-0");
-        setTimeout(() => el.remove(), 300);
-      }, 2800);
+    function parseAiJson(rawText) {
+      const cleaned = String(rawText || "")
+        .replace(/^```json\s*/i, "")
+        .replace(/^```\s*/i, "")
+        .replace(/\s*```$/i, "")
+        .trim();
+      try {
+        return JSON.parse(cleaned);
+      } catch (e) {
+        const start = cleaned.indexOf("{");
+        const end = cleaned.lastIndexOf("}");
+        if (start !== -1 && end > start) {
+          return JSON.parse(cleaned.slice(start, end + 1));
+        }
+        throw new Error("AI 回傳格式無法解析為 JSON");
+      }
     }
 
-    function setSyncStatus(state, text) {
-      const dot = document.getElementById("sync-dot");
-      const label = document.getElementById("sync-status-text");
-      if (label) label.textContent = text;
-      if (!dot) return;
-      dot.className = "w-2 h-2 rounded-full shrink-0 ";
-      if (state === "ok") dot.className += "bg-emerald-500";
-      else if (state === "error") dot.className += "bg-red-500";
-      else dot.className += "bg-amber-400 animate-pulse";
-    }
-
-    function compressImageFile(file, maxSide = 1024, quality = 0.82) {
+    function compressImageFile(file, maxDim = 1024) {
       return new Promise((resolve, reject) => {
+        if (!file || !file.type.startsWith("image/")) {
+          reject(new Error("請選擇有效的圖片檔案"));
+          return;
+        }
         const reader = new FileReader();
         reader.onerror = () => reject(new Error("讀取圖片失敗"));
-        reader.onload = (e) => {
+        reader.onload = () => {
           const img = new Image();
-          img.onerror = () => reject(new Error("圖片格式不支援"));
+          img.onerror = () => reject(new Error("解析圖片失敗"));
           img.onload = () => {
             let { width, height } = img;
-            if (Math.max(width, height) > maxSide) {
-              const scale = maxSide / Math.max(width, height);
-              width = Math.max(1, Math.round(width * scale));
-              height = Math.max(1, Math.round(height * scale));
+            if (width > maxDim || height > maxDim) {
+              const ratio = Math.min(maxDim / width, maxDim / height);
+              width = Math.round(width * ratio);
+              height = Math.round(height * ratio);
             }
             const canvas = document.createElement("canvas");
             canvas.width = width;
             canvas.height = height;
             const ctx = canvas.getContext("2d");
             ctx.drawImage(img, 0, 0, width, height);
-            const dataUrl = canvas.toDataURL("image/jpeg", quality);
-            const base64 = dataUrl.split(",")[1];
-            resolve({ dataUrl, base64, mimeType: "image/jpeg" });
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+            const base64 = dataUrl.split(",")[1] || "";
+            resolve({ base64, mimeType: "image/jpeg", dataUrl });
           };
-          img.src = e.target.result;
+          img.src = reader.result;
         };
         reader.readAsDataURL(file);
       });
     }
 
-    function parseAiJson(rawText) {
-      let text = String(rawText || "").trim();
-      text = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
-      try {
-        return JSON.parse(text);
-      } catch {
-        const match = text.match(/\{[\s\S]*\}/);
-        if (!match) throw new Error("AI 回傳格式無法解析為 JSON");
-        return JSON.parse(match[0]);
+    function showToast(message, type = "success") {
+      const container = document.getElementById("toast-container");
+      if (!container) return;
+      const toast = document.createElement("div");
+      const palette =
+        type === "error"
+          ? "bg-red-600 text-white"
+          : type === "info"
+          ? "bg-slate-800 dark:bg-slate-700 text-white"
+          : "bg-emerald-600 text-white";
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-lg ${palette} transition-all duration-300 opacity-0 translate-y-2`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove("opacity-0", "translate-y-2");
+      });
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-2");
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    function setSyncStatus(text, dotColor = "bg-emerald-500") {
+      const dot = document.getElementById("sync-dot");
+      const label = document.getElementById("sync-status-text");
+      if (dot) {
+        dot.className = `w-2 h-2 rounded-full shrink-0 ${dotColor}`;
+      }
+      if (label) {
+        label.textContent = text;
       }
     }
 
-    function saveLocalState() {
-      if (useCloud) return;
-      try {
-        localStorage.setItem(
-          LOCAL_STORAGE_KEY,
-          JSON.stringify({
-            userProfile,
-            favoriteFoods,
-            favoriteCombos,
-            dailyLogs,
-            dailyCheckins,
-            usageStats
-          })
-        );
-      } catch (e) {
-        console.warn("localStorage 寫入略過:", e);
-      }
-    }
-
-    function loadLocalStateOrDefaults() {
-      try {
-        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          userProfile = { ...DEFAULT_PROFILE, ...(parsed.userProfile || {}) };
-          favoriteFoods = Array.isArray(parsed.favoriteFoods) && parsed.favoriteFoods.length
-            ? parsed.favoriteFoods
-            : DEFAULT_FAVORITES.map((f, i) => ({ id: `local_fav_${i + 1}`, ...f }));
-          favoriteCombos = Array.isArray(parsed.favoriteCombos)
-            ? parsed.favoriteCombos
-            : buildDefaultCombos(favoriteFoods).map((c, i) => ({ id: `local_combo_${i + 1}`, ...c }));
-          dailyLogs = Array.isArray(parsed.dailyLogs)
-            ? parsed.dailyLogs
-            : DEFAULT_LOGS.map((l, i) => ({ id: `local_log_seed_${i + 1}`, ...l }));
-          dailyCheckins = parsed.dailyCheckins || {};
-          usageStats = parsed.usageStats || {};
-          return;
-        }
-      } catch (e) {
-        console.warn("localStorage 讀取失敗，改用預設資料:", e);
-      }
-      userProfile = { ...DEFAULT_PROFILE };
-      favoriteFoods = DEFAULT_FAVORITES.map((f, i) => ({ id: `local_fav_${i + 1}`, ...f }));
-      favoriteCombos = buildDefaultCombos(favoriteFoods).map((c, i) => ({ id: `local_combo_${i + 1}`, ...c }));
-      dailyLogs = DEFAULT_LOGS.map((l, i) => ({ id: `local_log_seed_${i + 1}`, ...l }));
-      dailyCheckins = {};
-      usageStats = {};
-    }
-
-    // ==========================================
-    // 2.5 共用 iPhone 風格左滑刪除手勢綁定
-    // ==========================================
-    function closeAllSwipeItems(exceptEl = null) {
+    function closeAllSwipeItems(exceptContent = null) {
       document.querySelectorAll(".swipe-delete-content").forEach((el) => {
-        if (el !== exceptEl) {
+        if (el !== exceptContent) {
           el.style.transform = "translateX(0px)";
-          el.dataset.opened = "0";
+          el.dataset.swipeOpen = "0";
         }
       });
-      if (!exceptEl) openSwipeEl = null;
     }
 
-    function bindSwipeDeleteOnContainer(containerEl, deleteWidth = 76) {
-      if (!containerEl) return;
-      containerEl.querySelectorAll(".swipe-delete-item").forEach((item) => {
+    function bindSwipeDeleteOnContainer(container, actionWidth = 80) {
+      if (!container) return;
+      container.querySelectorAll(".swipe-delete-item").forEach((item) => {
         const content = item.querySelector(".swipe-delete-content");
         if (!content || content.dataset.swipeBound === "1") return;
         content.dataset.swipeBound = "1";
+        content.dataset.swipeOpen = "0";
 
         let startX = 0;
         let startY = 0;
-        let currentX = 0;
-        let isTracking = false;
-        let isHorizontal = false;
         let baseOffset = 0;
+        let currentOffset = 0;
+        let tracking = false;
+        let horizontalLocked = false;
 
-        const onStart = (clientX, clientY, target) => {
-          if (target && target.closest("button, input, textarea, select, a")) return;
-          if (openSwipeEl && openSwipeEl !== content) {
-            closeAllSwipeItems(content);
-          }
-          startX = clientX;
-          startY = clientY;
-          currentX = clientX;
-          baseOffset = content.dataset.opened === "1" ? -deleteWidth : 0;
-          isTracking = true;
-          isHorizontal = false;
-          content.classList.add("swiping");
+        const isInteractive = (target) => Boolean(target.closest("button, input, select, textarea, a, label"));
+
+        const onStart = (x, y, target) => {
+          if (isInteractive(target)) return;
+          tracking = true;
+          horizontalLocked = false;
+          startX = x;
+          startY = y;
+          baseOffset = content.dataset.swipeOpen === "1" ? -actionWidth : 0;
+          currentOffset = baseOffset;
         };
 
-        const onMove = (clientX, clientY) => {
-          if (!isTracking) return;
-          const dx = clientX - startX;
-          const dy = clientY - startY;
-          if (!isHorizontal) {
-            if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) {
-              isHorizontal = true;
-            } else if (Math.abs(dy) > 8) {
-              isTracking = false;
-              content.classList.remove("swiping");
+        const onMove = (x, y, evt) => {
+          if (!tracking) return;
+          const dx = x - startX;
+          const dy = y - startY;
+          if (!horizontalLocked) {
+            if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 8) {
+              tracking = false;
               return;
+            }
+            if (Math.abs(dx) > 8) {
+              horizontalLocked = true;
+              closeAllSwipeItems(content);
+              content.classList.add("swiping");
             } else {
               return;
             }
           }
-          currentX = clientX;
-          const next = Math.max(-deleteWidth - 14, Math.min(0, baseOffset + dx));
-          content.style.transform = `translateX(${next}px)`;
+          if (evt && evt.cancelable) evt.preventDefault();
+          currentOffset = Math.max(-actionWidth, Math.min(0, baseOffset + dx));
+          content.style.transform = `translateX(${currentOffset}px)`;
         };
 
         const onEnd = () => {
-          if (!isTracking) return;
-          isTracking = false;
+          if (!tracking) return;
+          tracking = false;
           content.classList.remove("swiping");
-          if (!isHorizontal) return;
-
-          const finalOffset = baseOffset + (currentX - startX);
-          if (finalOffset < -deleteWidth * 0.42) {
-            content.style.transform = `translateX(-${deleteWidth}px)`;
-            content.dataset.opened = "1";
-            openSwipeEl = content;
-          } else {
-            content.style.transform = "translateX(0px)";
-            content.dataset.opened = "0";
-            if (openSwipeEl === content) openSwipeEl = null;
+          if (horizontalLocked) {
+            const shouldOpen = currentOffset < -actionWidth * 0.42;
+            content.style.transform = shouldOpen ? `translateX(-${actionWidth}px)` : "translateX(0px)";
+            content.dataset.swipeOpen = shouldOpen ? "1" : "0";
           }
         };
 
-        // 手機觸控事件
         content.addEventListener("touchstart", (e) => {
-          const t = e.touches[0];
-          onStart(t.clientX, t.clientY, e.target);
+          if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
         }, { passive: true });
         content.addEventListener("touchmove", (e) => {
-          const t = e.touches[0];
-          onMove(t.clientX, t.clientY);
-        }, { passive: true });
+          if (e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY, e);
+        }, { passive: false });
         content.addEventListener("touchend", onEnd);
         content.addEventListener("touchcancel", onEnd);
 
-        // 電腦滑鼠拖曳事件
-        content.addEventListener("pointerdown", (e) => {
-          if (e.pointerType === "touch") return;
-          onStart(e.clientX, e.clientY, e.target);
-          if (isTracking) content.setPointerCapture?.(e.pointerId);
+        content.addEventListener("mousedown", (e) => {
+          if (e.button === 0) onStart(e.clientX, e.clientY, e.target);
         });
-        content.addEventListener("pointermove", (e) => {
-          if (e.pointerType === "touch") return;
-          onMove(e.clientX, e.clientY);
+        window.addEventListener("mousemove", (e) => {
+          if (tracking) onMove(e.clientX, e.clientY, e);
         });
-        content.addEventListener("pointerup", (e) => {
-          if (e.pointerType === "touch") return;
-          onEnd();
-        });
-        content.addEventListener("pointercancel", (e) => {
-          if (e.pointerType === "touch") return;
-          onEnd();
-        });
+        window.addEventListener("mouseup", onEnd);
       });
     }
 
-    document.addEventListener("click", (e) => {
-      if (openSwipeEl && !e.target.closest(".swipe-delete-item")) {
-        closeAllSwipeItems();
+    function saveLocalState() {
+      try {
+        const payload = {
+          version: CURRENT_SEED_VERSION,
+          userProfile,
+          favoriteFoods,
+          favoriteCombos,
+          dailyLogs,
+          dailyCheckins,
+          usageStats
+        };
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(payload));
+      } catch (err) {
+        console.warn("儲存本機資料略過:", err);
       }
-    });
+    }
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") return;
+        if (parsed.userProfile) userProfile = { ...DEFAULT_PROFILE, ...parsed.userProfile };
+        if (Array.isArray(parsed.favoriteFoods)) favoriteFoods = parsed.favoriteFoods;
+        if (Array.isArray(parsed.favoriteCombos)) favoriteCombos = parsed.favoriteCombos;
+        if (Array.isArray(parsed.dailyLogs)) dailyLogs = parsed.dailyLogs;
+        if (parsed.dailyCheckins && typeof parsed.dailyCheckins === "object") dailyCheckins = parsed.dailyCheckins;
+        if (parsed.usageStats && typeof parsed.usageStats === "object") usageStats = parsed.usageStats;
+      } catch (err) {
+        console.warn("讀取本機資料略過:", err);
+      }
+    }
 
     // ==========================================
-    // 3. Gemini API 呼叫 (含指數退避重試)
+    // 3. Gemini API 呼叫 (支援手動指定模型與 404/429 自動備援)
     // ==========================================
     function getEffectiveGeminiApiKey() {
       // 在 Gemini 預覽沙盒中直接使用內建免金鑰通道；在 GitHub Pages 則讀取雲端同步或本機儲存的金鑰
@@ -1257,15 +1209,22 @@
       );
     }
 
+    function getEffectiveGeminiModel() {
+      const saved =
+        String(userProfile.gemini_model || "").trim() ||
+        String(localStorage.getItem(GEMINI_MODEL_STORAGE_KEY) || "").trim();
+      return saved || DEFAULT_GEMINI_MODEL;
+    }
+
     async function callGeminiAPI({ parts, systemInstruction = "" }) {
       const apiKey = getEffectiveGeminiApiKey();
       const isSandbox = !isCustomFirebaseMode && typeof __firebase_config !== "undefined" && __firebase_config;
       if (!isSandbox && !apiKey) {
-        throw new Error("尚未設定 Gemini API Key，請先打開左側邊欄「Google 帳號雲端同步」卡片填入 API Key（飲食記錄與 Google 同步功能不受影響）。");
+        throw new Error("尚未設定 Gemini API Key，請先打開左側邊欄「🔑 AI 金鑰與模型設定」填入 API Key（飲食記錄與 Google 同步功能不受影響）。");
       }
 
-      const model = "gemini-2.5-flash";
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+      const preferredModel = getEffectiveGeminiModel();
+      const modelOrder = [preferredModel, ...GEMINI_MODEL_FALLBACKS.filter((m) => m !== preferredModel)];
 
       const payload = {
         contents: [{ role: "user", parts }],
@@ -1278,276 +1237,279 @@
         payload.systemInstruction = { parts: [{ text: systemInstruction }] };
       }
 
-      const delays = [1000, 2000, 4000];
-      let lastError = null;
-      for (let attempt = 0; attempt <= delays.length; attempt++) {
+      const errorNotes = [];
+      for (const modelName of modelOrder) {
+        const cleanModel = String(modelName || "").replace(/^models\//i, "").trim();
+        if (!cleanModel) continue;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent?key=${apiKey}`;
+
         try {
           const resp = await fetch(url, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload)
           });
+
           if (!resp.ok) {
             const errBody = await resp.text().catch(() => "");
-            throw new Error(`HTTP ${resp.status}: ${errBody.slice(0, 160)}`);
+            errorNotes.push(`${cleanModel} (HTTP ${resp.status}): ${errBody.slice(0, 140)}`);
+            // 模型下架 (404)、額度受限 (429) 或服務忙碌 (503) 時自動切換下一個備援模型
+            if (resp.status === 404 || resp.status === 429 || resp.status === 503) {
+              continue;
+            }
+            throw new Error(`HTTP ${resp.status}: ${errBody.slice(0, 180)}`);
           }
+
           const data = await resp.json();
           const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
           if (!text) throw new Error("AI 未回傳任何內容");
           return parseAiJson(text);
         } catch (err) {
-          lastError = err;
-          if (attempt < delays.length) {
-            await new Promise((r) => setTimeout(r, delays[attempt]));
+          if (err.message && !err.message.startsWith("HTTP ")) {
+            errorNotes.push(`${cleanModel}: ${err.message}`);
+            continue;
           }
+          throw err;
         }
       }
-      throw lastError || new Error("AI 連線失敗");
+
+      throw new Error(`所有候選模型皆無法回應，請至左側邊欄更換模型或檢查 API Key：\n${errorNotes.join("\n")}`);
     }
 
     // ==========================================
     // 4. Firebase 初始化與 Google 帳號即時同步
     // ==========================================
-    function clearCloudListeners() {
-      activeUnsubscribers.forEach((unsub) => {
-        try { unsub(); } catch {}
+    function detachFirestoreListeners() {
+      firestoreUnsubs.forEach((unsub) => {
+        try {
+          unsub();
+        } catch (e) {}
       });
-      activeUnsubscribers = [];
+      firestoreUnsubs = [];
     }
 
-    function resolveFirebaseConfig() {
-      isCustomFirebaseMode = true;
-      return GITHUB_PAGES_FIREBASE_CONFIG;
-    }
+    async function seedCloudIfEmpty(uid) {
+      const profRef = doc(db, "artifacts", appId, "users", uid, "settings", "user_profile");
+      const profSnap = await getDoc(profRef);
+      if (profSnap.exists()) return;
 
-    async function attachFirestoreSyncForUser(user) {
-      if (!user || !db) return;
-      clearCloudListeners();
-      currentUser = user;
-      useCloud = true;
+      // 首次登入雲端空間為空：將目前畫面/本機資料完整匯入 Google 帳號
+      await setDoc(profRef, { ...DEFAULT_PROFILE, ...userProfile, seed_version: CURRENT_SEED_VERSION });
+      await setDoc(doc(db, "artifacts", appId, "users", uid, "settings", "daily_checkins"), dailyCheckins || {});
+      await setDoc(doc(db, "artifacts", appId, "users", uid, "settings", "usage_stats"), usageStats || {});
 
-      const basePath = ["artifacts", appId, "users", user.uid];
-      const profileRef = doc(db, ...basePath, "settings", "user_profile");
-      const checkinsRef = doc(db, ...basePath, "settings", "daily_checkins");
-      const usageRef = doc(db, ...basePath, "settings", "usage_stats");
-      const favsCol = collection(db, ...basePath, "favorite_foods");
-      const combosCol = collection(db, ...basePath, "favorite_combos");
-      const logsCol = collection(db, ...basePath, "daily_logs");
-
-      const profileSnap = await getDoc(profileRef);
-      if (!profileSnap.exists()) {
-        // 首次登入此 Google 帳號：將目前畫面上的資料（含預設或剛才本機新增的紀錄）完整匯入雲端
-        const initialProfile = {
-          ...DEFAULT_PROFILE,
-          ...userProfile,
-          seed_version: CURRENT_SEED_VERSION,
-          favorites_seeded: true,
-          combos_seeded: true
-        };
-        const savedLocalKey = String(localStorage.getItem(GEMINI_KEY_STORAGE_KEY) || "").trim();
-        if (savedLocalKey && !initialProfile.gemini_api_key) {
-          initialProfile.gemini_api_key = savedLocalKey;
-        }
-        await setDoc(profileRef, initialProfile);
-
-        const favsToSeed = favoriteFoods.length ? favoriteFoods : DEFAULT_FAVORITES;
-        const seededFavs = [];
-        for (const item of favsToSeed) {
-          const { id, ...clean } = item;
-          const added = await addDoc(favsCol, clean);
-          seededFavs.push({ id: added.id, ...clean });
-        }
-
-        const combosToSeed = favoriteCombos.length ? favoriteCombos : buildDefaultCombos(seededFavs);
-        for (const combo of combosToSeed) {
-          const { id, ...clean } = combo;
-          await addDoc(combosCol, clean);
-        }
-
-        const logsToSeed = dailyLogs.length ? dailyLogs : DEFAULT_LOGS;
-        for (const log of logsToSeed) {
-          const { id, ...clean } = log;
-          await addDoc(logsCol, clean);
-        }
-
-        if (Object.keys(dailyCheckins || {}).length) {
-          await setDoc(checkinsRef, dailyCheckins);
-        }
-        if (Object.keys(usageStats || {}).length) {
-          await setDoc(usageRef, usageStats);
-        }
-      } else {
-        const pData = profileSnap.data();
-        if ((pData.seed_version || 1) < CURRENT_SEED_VERSION) {
-          await setDoc(
-            profileRef,
-            { seed_version: CURRENT_SEED_VERSION, favorites_seeded: true, combos_seeded: true },
-            { merge: true }
-          );
-
-          const existingFavSnap = await getDocs(favsCol);
-          const existingFavs = [];
-          existingFavSnap.forEach((d) => existingFavs.push({ id: d.id, ...d.data() }));
-          for (const item of DEFAULT_FAVORITES) {
-            if (!existingFavs.some((f) => f.name === item.name)) {
-              const added = await addDoc(favsCol, item);
-              existingFavs.push({ id: added.id, ...item });
-            }
-          }
-
-          const existingComboSnap = await getDocs(combosCol);
-          const existingCombos = [];
-          existingComboSnap.forEach((d) => existingCombos.push({ id: d.id, ...d.data() }));
-          for (const combo of buildDefaultCombos(existingFavs)) {
-            if (!existingCombos.some((c) => c.name === combo.name)) {
-              await addDoc(combosCol, combo);
-            }
-          }
-        }
+      const favCol = collection(db, "artifacts", appId, "users", uid, "favorite_foods");
+      for (const f of favoriteFoods) {
+        const { id, ...clean } = f;
+        await addDoc(favCol, clean);
       }
 
-      activeUnsubscribers.push(
-        onSnapshot(profileRef, (snap) => {
-          if (snap.exists()) {
-            userProfile = { ...DEFAULT_PROFILE, ...snap.data() };
-            renderProfileUI();
-            renderMacroCards();
+      const comboCol = collection(db, "artifacts", appId, "users", uid, "favorite_combos");
+      for (const c of favoriteCombos) {
+        const { id, ...clean } = c;
+        await addDoc(comboCol, clean);
+      }
+
+      const logsCol = collection(db, "artifacts", appId, "users", uid, "daily_logs");
+      for (const l of dailyLogs) {
+        const { id, ...clean } = l;
+        await addDoc(logsCol, clean);
+      }
+    }
+
+    function attachFirestoreListeners(uid) {
+      detachFirestoreListeners();
+
+      const profRef = doc(db, "artifacts", appId, "users", uid, "settings", "user_profile");
+      firestoreUnsubs.push(
+        onSnapshot(
+          profRef,
+          (snap) => {
+            if (snap.exists()) {
+              userProfile = { ...DEFAULT_PROFILE, ...snap.data() };
+              renderProfileUI();
+              renderMacroCards();
+              renderHistorySection();
+              renderGoogleAccountPanel();
+            }
+          },
+          (err) => console.warn("Profile 監聽錯誤:", err)
+        )
+      );
+
+      const checkinRef = doc(db, "artifacts", appId, "users", uid, "settings", "daily_checkins");
+      firestoreUnsubs.push(
+        onSnapshot(
+          checkinRef,
+          (snap) => {
+            dailyCheckins = snap.exists() ? snap.data() || {} : {};
+            renderCreatineCard();
             renderHistorySection();
-            renderGoogleAccountPanel();
-          }
-        }, (err) => console.error("Profile 監聽錯誤:", err))
+          },
+          (err) => console.warn("Checkins 監聽錯誤:", err)
+        )
       );
 
-      activeUnsubscribers.push(
-        onSnapshot(checkinsRef, (snap) => {
-          dailyCheckins = snap.exists() ? snap.data() : {};
-          renderCreatineCard();
-          renderHistorySection();
-        }, (err) => console.error("Checkins 監聽錯誤:", err))
+      const usageRef = doc(db, "artifacts", appId, "users", uid, "settings", "usage_stats");
+      firestoreUnsubs.push(
+        onSnapshot(
+          usageRef,
+          (snap) => {
+            usageStats = snap.exists() ? snap.data() || {} : {};
+            renderQuickCarousel();
+          },
+          (err) => console.warn("UsageStats 監聽錯誤:", err)
+        )
       );
 
-      activeUnsubscribers.push(
-        onSnapshot(usageRef, (snap) => {
-          usageStats = snap.exists() ? snap.data() : {};
-          renderQuickCarousel();
-        }, (err) => console.error("UsageStats 監聽錯誤:", err))
+      const favCol = collection(db, "artifacts", appId, "users", uid, "favorite_foods");
+      firestoreUnsubs.push(
+        onSnapshot(
+          favCol,
+          (snap) => {
+            favoriteFoods = snap.docs
+              .map((d) => ({ id: d.id, ...d.data() }))
+              .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "zh-Hant"));
+            renderFavoritesUI();
+            renderComboBuilderItems();
+            renderQuickCarousel();
+            renderDailyLogsTable();
+            updateBackupStatsSummary();
+          },
+          (err) => console.warn("Favorites 監聽錯誤:", err)
+        )
       );
 
-      activeUnsubscribers.push(
-        onSnapshot(favsCol, (snap) => {
-          const list = [];
-          snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
-          list.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "zh-Hant"));
-          favoriteFoods = list;
-          renderFavoritesUI();
-          renderComboBuilderItems();
-          renderQuickCarousel();
-          renderDailyLogsTable();
-          updateBackupStatsSummary();
-        }, (err) => console.error("FavoriteFoods 監聽錯誤:", err))
+      const comboCol = collection(db, "artifacts", appId, "users", uid, "favorite_combos");
+      firestoreUnsubs.push(
+        onSnapshot(
+          comboCol,
+          (snap) => {
+            favoriteCombos = snap.docs
+              .map((d) => ({ id: d.id, ...d.data() }))
+              .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "zh-Hant"));
+            renderCombosUI();
+            renderQuickCarousel();
+            updateBackupStatsSummary();
+          },
+          (err) => console.warn("Combos 監聽錯誤:", err)
+        )
       );
 
-      activeUnsubscribers.push(
-        onSnapshot(combosCol, (snap) => {
-          const list = [];
-          snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
-          list.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "zh-Hant"));
-          favoriteCombos = list;
-          renderCombosUI();
-          renderQuickCarousel();
-          updateBackupStatsSummary();
-        }, (err) => console.error("FavoriteCombos 監聽錯誤:", err))
+      const logsCol = collection(db, "artifacts", appId, "users", uid, "daily_logs");
+      firestoreUnsubs.push(
+        onSnapshot(
+          logsCol,
+          (snap) => {
+            dailyLogs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+            renderMacroCards();
+            renderDailyLogsTable();
+            renderHistorySection();
+            updateBackupStatsSummary();
+          },
+          (err) => console.warn("DailyLogs 監聽錯誤:", err)
+        )
       );
-
-      activeUnsubscribers.push(
-        onSnapshot(logsCol, (snap) => {
-          const list = [];
-          snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
-          dailyLogs = list;
-          renderMacroCards();
-          renderDailyLogsTable();
-          renderHistorySection();
-          updateBackupStatsSummary();
-        }, (err) => console.error("DailyLogs 監聽錯誤:", err))
-      );
-
-      setSyncStatus("ok", user.isAnonymous ? "預覽沙盒同步中" : `Google 雲端已同步`);
-      renderGoogleAccountPanel();
     }
 
     async function initFirebase() {
-      loadLocalStateOrDefaults();
+      loadLocalState();
       renderAll();
 
-      const firebaseConfig = resolveFirebaseConfig();
-      if (!firebaseConfig) {
-        useCloud = false;
-        setSyncStatus("warn", "待設定 Firebase 連線");
-        renderGoogleAccountPanel();
-        return;
-      }
-
       try {
-        const app = initializeApp(firebaseConfig);
+        let firebaseConfig = null;
+        if (typeof __firebase_config !== "undefined" && __firebase_config) {
+          firebaseConfig = typeof __firebase_config === "string" ? JSON.parse(__firebase_config) : __firebase_config;
+          isCustomFirebaseMode = false;
+          appId = typeof __app_id !== "undefined" && __app_id ? __app_id : "dietcoachlite";
+        } else if (GITHUB_PAGES_FIREBASE_CONFIG && GITHUB_PAGES_FIREBASE_CONFIG.apiKey) {
+          firebaseConfig = GITHUB_PAGES_FIREBASE_CONFIG;
+          isCustomFirebaseMode = true;
+          appId = "dietcoachlite";
+        }
+
+        if (!firebaseConfig) {
+          useCloud = false;
+          setSyncStatus("本機模式", "bg-slate-400");
+          renderGoogleAccountPanel();
+          return;
+        }
+
+        app = initializeApp(firebaseConfig);
         auth = getAuth(app);
         db = getFirestore(app);
+        renderGoogleAccountPanel();
 
-        // 處理 iOS Safari / 行動裝置重新導向登入回傳結果
-        try {
-          await getRedirectResult(auth);
-        } catch (redirErr) {
-          console.warn("Redirect 登入檢查:", redirErr);
+        if (isCustomFirebaseMode) {
+          getRedirectResult(auth).catch((err) => {
+            if (err && err.code) console.warn("Google 導向登入結果:", err.code);
+          });
         }
 
         onAuthStateChanged(auth, async (user) => {
-          if (user) {
+          if (user && (!isCustomFirebaseMode || !user.isAnonymous)) {
+            currentUser = user;
+            useCloud = true;
+            setSyncStatus(
+              user.isAnonymous ? "雲端同步中" : `已同步：${user.displayName || user.email || "Google"}`,
+              "bg-emerald-500"
+            );
+            renderGoogleAccountPanel();
             try {
-              await attachFirestoreSyncForUser(user);
-            } catch (syncErr) {
-              console.error("雲端同步啟動失敗:", syncErr);
-              setSyncStatus("error", "Firestore 權限或連線錯誤");
-              showToast(`雲端連線失敗：${syncErr.message}`, "error");
+              await seedCloudIfEmpty(user.uid);
+              attachFirestoreListeners(user.uid);
+            } catch (err) {
+              console.warn("Firestore 同步失敗，切換回本機模式:", err);
+              useCloud = false;
+              setSyncStatus("雲端權限受限（本機）", "bg-amber-500");
+              showToast("Firestore 讀取失敗，請確認安全性規則是否已發布", "error");
             }
           } else {
-            clearCloudListeners();
+            detachFirestoreListeners();
             currentUser = null;
             useCloud = false;
-            if (!isCustomFirebaseMode && typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
-              await signInWithCustomToken(auth, __initial_auth_token);
-            } else {
-              setSyncStatus("warn", "尚未登入 Google 帳號");
-              loadLocalStateOrDefaults();
-              renderAll();
-            }
+            loadLocalState();
+            setSyncStatus(isCustomFirebaseMode ? "本機模式（未登入 Google）" : "連線中...", "bg-amber-400");
+            renderAll();
           }
         });
+
+        if (!isCustomFirebaseMode) {
+          if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+        }
       } catch (err) {
+        console.warn("Firebase 初始化失敗，切換為本機模式:", err);
         useCloud = false;
-        setSyncStatus("error", "Firebase 初始化失敗");
+        setSyncStatus("本機模式", "bg-slate-400");
         renderGoogleAccountPanel();
       }
     }
 
     window.signInWithGoogle = async function () {
       if (!auth) {
-        showToast("Firebase 連線尚未就緒，請重新整理頁面後再試", "error");
+        showToast("Firebase 尚未初始化完成，請稍候再試", "info");
         return;
       }
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
       try {
-        const result = await signInWithPopup(auth, provider);
-        if (result?.user) {
-          showToast(`歡迎回來，${result.user.displayName || "已登入 Google 帳號"}！`);
-        }
+        await signInWithPopup(auth, provider);
+        showToast("已成功登入 Google 帳號並開始雲端同步！");
       } catch (err) {
-        const code = String(err?.code || "");
-        if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
-          await signInWithRedirect(auth, provider);
-        } else if (code === "auth/unauthorized-domain") {
-          showToast("請先在 Firebase Authentication「已授權網域」加入您的 github.io 網域", "error");
-        } else if (code !== "auth/popup-closed-by-user") {
-          showToast(`Google 登入失敗：${err.message}`, "error");
+        if (err?.code === "auth/popup-blocked" || err?.code === "auth/operation-not-supported-in-this-environment") {
+          try {
+            await signInWithRedirect(auth, provider);
+          } catch (redirectErr) {
+            showToast(`Google 登入失敗：${redirectErr.message}`, "error");
+          }
+        } else if (err?.code === "auth/unauthorized-domain") {
+          showToast("此網域尚未加入 Firebase「已授權網域」，請先至 Firebase Authentication 設定", "error");
+        } else if (err?.code !== "auth/popup-closed-by-user") {
+          showToast(`Google 登入失敗：${err?.message || "未知錯誤"}`, "error");
         }
       }
     };
@@ -1555,21 +1517,22 @@
     window.signOutGoogle = async function () {
       if (!auth) return;
       try {
-        clearCloudListeners();
+        detachFirestoreListeners();
         await signOut(auth);
-        showToast("已登出 Google 帳號", "info");
+        showToast("已登出 Google 帳號，目前切換為本機模式", "info");
       } catch (err) {
         showToast(`登出失敗：${err.message}`, "error");
       }
     };
 
     window.onHeaderAccountClick = function () {
-      if (currentUser && !currentUser.isAnonymous) {
+      const isGoogleUser = Boolean(currentUser && !currentUser.isAnonymous);
+      if (isGoogleUser) {
+        const sidebar = document.getElementById("app-sidebar");
         if (window.innerWidth < 1024) {
           window.openMobileSidebar();
-        } else {
-          const sidebar = document.getElementById("app-sidebar");
-          if (sidebar?.classList.contains("lg:hidden")) window.toggleDesktopSidebar();
+        } else if (sidebar?.classList.contains("lg:hidden")) {
+          window.toggleDesktopSidebar();
         }
         document.getElementById("google-account-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
       } else {
@@ -1577,22 +1540,99 @@
       }
     };
 
-    window.saveGeminiApiKeyFromUI = async function () {
+    window.toggleGeminiKeyVisibility = function () {
       const input = document.getElementById("custom-gemini-key-input");
-      const key = String(input?.value || "").trim();
+      const btn = document.getElementById("btn-toggle-gemini-key");
+      if (!input) return;
+      const isHidden = input.type === "password";
+      input.type = isHidden ? "text" : "password";
+      if (btn) btn.textContent = isHidden ? "🙈" : "👁️";
+    };
+
+    window.onGeminiModelSelectChange = function () {
+      const sel = document.getElementById("custom-gemini-model-select");
+      const customWrap = document.getElementById("custom-gemini-model-wrap");
+      if (!sel || !customWrap) return;
+      customWrap.classList.toggle("hidden", sel.value !== "__custom__");
+    };
+
+    window.saveGeminiApiKeyFromUI = async function () {
+      const keyInput = document.getElementById("custom-gemini-key-input");
+      const modelSelect = document.getElementById("custom-gemini-model-select");
+      const customModelInput = document.getElementById("custom-gemini-model-custom");
+
+      const key = String(keyInput?.value || "").trim();
+      let model = String(modelSelect?.value || DEFAULT_GEMINI_MODEL).trim();
+      if (model === "__custom__") {
+        model = String(customModelInput?.value || "").replace(/^models\//i, "").trim() || DEFAULT_GEMINI_MODEL;
+      }
+
       localStorage.setItem(GEMINI_KEY_STORAGE_KEY, key);
+      localStorage.setItem(GEMINI_MODEL_STORAGE_KEY, model);
+
       if (useCloud && currentUser && !currentUser.isAnonymous) {
-        await saveProfileToStore({ gemini_api_key: key });
-        showToast(key ? "Gemini API Key 已儲存並同步至您的 Google 帳號" : "已清除 Gemini API Key");
+        await saveProfileToStore({ gemini_api_key: key, gemini_model: model });
+        showToast(`已儲存並同步設定（模型：${model}）`);
       } else {
-        showToast(key ? "Gemini API Key 已儲存於此裝置" : "已清除 Gemini API Key");
+        userProfile.gemini_model = model;
+        renderGoogleAccountPanel();
+        showToast(`已儲存於此裝置（模型：${model}）`);
       }
     };
+
+    function buildGeminiSettingsDetailsHtml(wasOpen, isSynced) {
+      const savedKey = getEffectiveGeminiApiKey();
+      const savedModel = getEffectiveGeminiModel();
+      const isPreset = GEMINI_MODEL_OPTIONS.some((opt) => opt.value === savedModel);
+
+      const optionsHtml = GEMINI_MODEL_OPTIONS.map(
+        (opt) => `<option value="${escapeHtml(opt.value)}" ${savedModel === opt.value ? "selected" : ""}>${escapeHtml(opt.label)}</option>`
+      ).join("");
+
+      return `
+        <details id="sec-gemini-settings" ${wasOpen ? "open" : ""} class="mt-2.5 pt-2 border-t border-slate-200/70 dark:border-slate-800">
+          <summary class="cursor-pointer select-none text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:text-indigo-600 flex items-center justify-between gap-1">
+            <span>🔑 AI 金鑰與模型設定</span>
+            <span class="px-1.5 py-0.5 rounded-md text-[9px] font-mono bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 truncate max-w-[130px]">${escapeHtml(savedModel)}</span>
+          </summary>
+          <div class="mt-2.5 space-y-2">
+            <div>
+              <label for="custom-gemini-key-input" class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                Gemini API Key ${isSynced ? "（已啟用帳號同步）" : "（儲存於本機）"}
+              </label>
+              <div class="flex items-center gap-1.5">
+                <input type="password" id="custom-gemini-key-input" value="${escapeHtml(savedKey)}" placeholder="貼上 AIzaSy... Gemini API Key" class="flex-1 min-w-0 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs focus:border-indigo-500 focus:outline-none" />
+                <button type="button" id="btn-toggle-gemini-key" onclick="toggleGeminiKeyVisibility()" title="顯示/隱藏金鑰" class="shrink-0 w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-700 transition">👁️</button>
+              </div>
+            </div>
+
+            <div>
+              <label for="custom-gemini-model-select" class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                AI 分析模型（失效時會自動切換備援）
+              </label>
+              <select id="custom-gemini-model-select" onchange="onGeminiModelSelectChange()" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:border-indigo-500 focus:outline-none">
+                ${optionsHtml}
+                <option value="__custom__" ${!isPreset ? "selected" : ""}>✏️ 手動輸入自訂模型名稱...</option>
+              </select>
+            </div>
+
+            <div id="custom-gemini-model-wrap" class="${isPreset ? "hidden" : ""}">
+              <input type="text" id="custom-gemini-model-custom" value="${!isPreset ? escapeHtml(savedModel) : ""}" placeholder="例如：gemini-3.8-flash" class="w-full rounded-lg border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-mono focus:border-indigo-500 focus:outline-none" />
+            </div>
+
+            <button type="button" onclick="saveGeminiApiKeyFromUI()" class="w-full py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold shadow-sm active:scale-[0.98] transition">
+              💾 儲存 API Key 與模型設定
+            </button>
+          </div>
+        </details>
+      `;
+    }
 
     function renderGoogleAccountPanel() {
       const panel = document.getElementById("google-account-panel");
       const headerBtn = document.getElementById("header-google-btn");
       const isGoogleUser = Boolean(currentUser && !currentUser.isAnonymous);
+      const wasGeminiSettingsOpen = Boolean(document.getElementById("sec-gemini-settings")?.open);
 
       // 更新頂部導覽列按鈕
       if (headerBtn) {
@@ -1617,7 +1657,6 @@
 
       // 狀態 1：已使用 Google 帳號登入
       if (isGoogleUser) {
-        const savedKey = getEffectiveGeminiApiKey();
         panel.innerHTML = `
           <div class="flex items-center justify-between gap-2.5">
             <div class="flex items-center gap-2.5 min-w-0">
@@ -1638,24 +1677,14 @@
               登出
             </button>
           </div>
-          <div class="mt-2.5 pt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-2">
+          <div class="mt-2.5 pt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-1">
             <div class="text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold flex items-center justify-between">
               <span>☁️ 飲食資料庫已綁定此 Google 帳號</span>
               <span>跨裝置即時同步</span>
             </div>
             <div class="text-[9px] font-mono text-slate-400 break-all">UID: ${escapeHtml(currentUser.uid)}</div>
-            <details class="pt-1">
-              <summary class="cursor-pointer select-none text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600">
-                🔑 AI 辨識金鑰設定（選填，同步至帳號）
-              </summary>
-              <div class="mt-2 space-y-1.5">
-                <input type="password" id="custom-gemini-key-input" value="${escapeHtml(savedKey)}" placeholder="貼上 AIzaSy... Gemini API Key" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs focus:border-indigo-500 focus:outline-none" />
-                <button type="button" onclick="saveGeminiApiKeyFromUI()" class="w-full py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold transition">
-                  儲存並同步 AI 金鑰
-                </button>
-              </div>
-            </details>
           </div>
+          ${buildGeminiSettingsDetailsHtml(wasGeminiSettingsOpen, true)}
         `;
         return;
       }
@@ -1676,6 +1705,7 @@
               <span>使用 Google 帳號登入並同步</span>
             </button>
           </div>
+          ${buildGeminiSettingsDetailsHtml(wasGeminiSettingsOpen, false)}
         `;
         return;
       }
@@ -1691,6 +1721,7 @@
             正在連線至 Firebase 專案（dietcoachlite），若長時間未完成請重新整理頁面。
           </p>
         </div>
+        ${buildGeminiSettingsDetailsHtml(wasGeminiSettingsOpen, false)}
       `;
     }
 
