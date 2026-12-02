@@ -182,6 +182,11 @@
       <!-- 側邊欄滾動內容區 -->
       <div id="sidebar-scroll-area" class="flex-1 overflow-y-auto p-3.5 space-y-3.5">
 
+        <!-- 帳號連動：Google 帳號雲端同步與 API 設定 -->
+        <div id="google-account-panel" class="rounded-2xl border border-[#e2e8f0] dark:border-slate-800 bg-gradient-to-br from-slate-50 to-white dark:from-slate-900 dark:to-slate-950 p-3.5 shadow-sm">
+          <!-- JS 動態渲染 Google 帳號登入狀態與設定 -->
+        </div>
+
         <!-- 區塊 A：體態目標與 InBody 動態分析（預設閉合） -->
         <details id="sec-inbody" class="group rounded-2xl border border-[#e2e8f0] dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 overflow-hidden">
           <summary class="cursor-pointer select-none px-3.5 py-3 text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center justify-between hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition">
@@ -468,6 +473,12 @@
 
               <button onclick="toggleTheme()" title="切換亮色 / 深色模式" class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-slate-700 dark:text-amber-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition active:scale-95">
                 <span class="theme-icon">🌙</span>
+              </button>
+
+              <!-- Google 帳號狀態 / 快速登入按鈕 -->
+              <button id="header-google-btn" onclick="onHeaderAccountClick()" title="Google 帳號雲端同步" class="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm transition active:scale-95">
+                <span class="text-sm font-black text-blue-600">G</span>
+                <span>登入同步</span>
               </button>
             </div>
           </div>
@@ -798,11 +809,29 @@
   <!-- ==================== 核心模組腳本 (Firebase Firestore + Gemini API) ==================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
+      signInAnonymously, signInWithCustomToken, onAuthStateChanged, signOut
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
       getFirestore, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
       onSnapshot, collection
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==========================================
+    // 0. GitHub Pages 專屬 Firebase 設定（可貼在此處，或直接在網頁側邊欄貼上儲存）
+    // ==========================================
+    const GITHUB_PAGES_FIREBASE_CONFIG = {
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
+    };
+    const DEFAULT_GEMINI_API_KEY = ""; // 選填：亦可於登入 Google 後在側邊欄輸入並同步至雲端
+    const FB_CONFIG_STORAGE_KEY = "diet_coach_custom_firebase_v1";
+    const GEMINI_KEY_STORAGE_KEY = "diet_coach_gemini_key_v1";
 
     // ==========================================
     // 1. 預設資料與全域狀態
@@ -883,6 +912,8 @@
     let auth = null;
     let currentUser = null;
     let useCloud = false;
+    let isCustomFirebaseMode = false;
+    let activeUnsubscribers = [];
     const appId = typeof __app_id !== "undefined" ? __app_id : "diet-coach-app";
 
     let userProfile = { ...DEFAULT_PROFILE };
@@ -1214,9 +1245,26 @@
     // ==========================================
     // 3. Gemini API 呼叫 (含指數退避重試)
     // ==========================================
+    function getEffectiveGeminiApiKey() {
+      // 在 Gemini 預覽沙盒中直接使用內建免金鑰通道；在 GitHub Pages 則讀取雲端同步或本機儲存的金鑰
+      if (!isCustomFirebaseMode && typeof __firebase_config !== "undefined" && __firebase_config) {
+        return "";
+      }
+      return (
+        String(userProfile.gemini_api_key || "").trim() ||
+        String(localStorage.getItem(GEMINI_KEY_STORAGE_KEY) || "").trim() ||
+        String(DEFAULT_GEMINI_API_KEY || "").trim()
+      );
+    }
+
     async function callGeminiAPI({ parts, systemInstruction = "" }) {
-      const apiKey = "";
-      const model = "gemini-2.5-flash-preview-09-2025";
+      const apiKey = getEffectiveGeminiApiKey();
+      const isSandbox = !isCustomFirebaseMode && typeof __firebase_config !== "undefined" && __firebase_config;
+      if (!isSandbox && !apiKey) {
+        throw new Error("尚未設定 Gemini API Key，請先打開左側邊欄「Google 帳號雲端同步」卡片填入 API Key（飲食記錄與 Google 同步功能不受影響）。");
+      }
+
+      const model = "gemini-2.5-flash";
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
       const payload = {
@@ -1258,109 +1306,174 @@
     }
 
     // ==========================================
-    // 4. Firebase 初始化與即時同步
+    // 4. Firebase 初始化與 Google 帳號即時同步
     // ==========================================
-    async function initFirebase() {
+    function clearCloudListeners() {
+      activeUnsubscribers.forEach((unsub) => {
+        try { unsub(); } catch {}
+      });
+      activeUnsubscribers = [];
+    }
+
+    function parseFirebaseConfigText(rawText) {
+      let text = String(rawText || "").trim();
+      if (!text) return null;
+      // 允許直接貼上 Firebase Console 整段 JS 程式碼（含 const firebaseConfig = { ... };）
+      const objMatch = text.match(/\{[\s\S]*\}/);
+      if (!objMatch) throw new Error("找不到有效的 { ... } 設定物件");
+      let objStr = objMatch[0]
+        .replace(/\/\/.*$/gm, "")
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+        .replace(/,\s*([}\]])/g, "$1");
+      const parsed = JSON.parse(objStr);
+      if (!parsed.apiKey || !parsed.projectId) {
+        throw new Error("設定檔缺少 apiKey 或 projectId");
+      }
+      return parsed;
+    }
+
+    function resolveFirebaseConfig() {
+      // 1. 優先使用程式碼上方填寫的 GITHUB_PAGES_FIREBASE_CONFIG
+      if (GITHUB_PAGES_FIREBASE_CONFIG.apiKey && GITHUB_PAGES_FIREBASE_CONFIG.projectId) {
+        isCustomFirebaseMode = true;
+        return GITHUB_PAGES_FIREBASE_CONFIG;
+      }
+      // 2. 其次檢查瀏覽器已儲存的自訂 Firebase Config
       try {
-        if (typeof __firebase_config === "undefined" || !__firebase_config) {
-          throw new Error("未偵測到雲端設定");
+        const saved = localStorage.getItem(FB_CONFIG_STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.apiKey && parsed.projectId) {
+            isCustomFirebaseMode = true;
+            return parsed;
+          }
         }
-        const firebaseConfig = typeof __firebase_config === "string"
+      } catch {}
+      // 3. 最後回退至 Gemini 預覽環境內建設定
+      if (typeof __firebase_config !== "undefined" && __firebase_config) {
+        isCustomFirebaseMode = false;
+        return typeof __firebase_config === "string"
           ? JSON.parse(__firebase_config)
           : __firebase_config;
+      }
+      return null;
+    }
 
-        const app = initializeApp(firebaseConfig);
-        auth = getAuth(app);
-        db = getFirestore(app);
+    async function attachFirestoreSyncForUser(user) {
+      if (!user || !db) return;
+      clearCloudListeners();
+      currentUser = user;
+      useCloud = true;
 
-        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
+      const basePath = ["artifacts", appId, "users", user.uid];
+      const profileRef = doc(db, ...basePath, "settings", "user_profile");
+      const checkinsRef = doc(db, ...basePath, "settings", "daily_checkins");
+      const usageRef = doc(db, ...basePath, "settings", "usage_stats");
+      const favsCol = collection(db, ...basePath, "favorite_foods");
+      const combosCol = collection(db, ...basePath, "favorite_combos");
+      const logsCol = collection(db, ...basePath, "daily_logs");
+
+      const profileSnap = await getDoc(profileRef);
+      if (!profileSnap.exists()) {
+        // 首次登入此 Google 帳號：將目前畫面上的資料（含預設或剛才本機新增的紀錄）完整匯入雲端
+        const initialProfile = {
+          ...DEFAULT_PROFILE,
+          ...userProfile,
+          seed_version: CURRENT_SEED_VERSION,
+          favorites_seeded: true,
+          combos_seeded: true
+        };
+        const savedLocalKey = String(localStorage.getItem(GEMINI_KEY_STORAGE_KEY) || "").trim();
+        if (savedLocalKey && !initialProfile.gemini_api_key) {
+          initialProfile.gemini_api_key = savedLocalKey;
         }
-        currentUser = auth.currentUser;
-        if (!currentUser) throw new Error("Firebase 驗證失敗");
+        await setDoc(profileRef, initialProfile);
 
-        useCloud = true;
-        const basePath = ["artifacts", appId, "users", currentUser.uid];
-        const profileRef = doc(db, ...basePath, "settings", "user_profile");
-        const checkinsRef = doc(db, ...basePath, "settings", "daily_checkins");
-        const usageRef = doc(db, ...basePath, "settings", "usage_stats");
-        const favsCol = collection(db, ...basePath, "favorite_foods");
-        const combosCol = collection(db, ...basePath, "favorite_combos");
-        const logsCol = collection(db, ...basePath, "daily_logs");
+        const favsToSeed = favoriteFoods.length ? favoriteFoods : DEFAULT_FAVORITES;
+        const seededFavs = [];
+        for (const item of favsToSeed) {
+          const { id, ...clean } = item;
+          const added = await addDoc(favsCol, clean);
+          seededFavs.push({ id: added.id, ...clean });
+        }
 
-        const profileSnap = await getDoc(profileRef);
-        if (!profileSnap.exists()) {
-          await setDoc(profileRef, DEFAULT_PROFILE);
-          const seededFavs = [];
+        const combosToSeed = favoriteCombos.length ? favoriteCombos : buildDefaultCombos(seededFavs);
+        for (const combo of combosToSeed) {
+          const { id, ...clean } = combo;
+          await addDoc(combosCol, clean);
+        }
+
+        const logsToSeed = dailyLogs.length ? dailyLogs : DEFAULT_LOGS;
+        for (const log of logsToSeed) {
+          const { id, ...clean } = log;
+          await addDoc(logsCol, clean);
+        }
+
+        if (Object.keys(dailyCheckins || {}).length) {
+          await setDoc(checkinsRef, dailyCheckins);
+        }
+        if (Object.keys(usageStats || {}).length) {
+          await setDoc(usageRef, usageStats);
+        }
+      } else {
+        const pData = profileSnap.data();
+        if ((pData.seed_version || 1) < CURRENT_SEED_VERSION) {
+          await setDoc(
+            profileRef,
+            { seed_version: CURRENT_SEED_VERSION, favorites_seeded: true, combos_seeded: true },
+            { merge: true }
+          );
+
+          const existingFavSnap = await getDocs(favsCol);
+          const existingFavs = [];
+          existingFavSnap.forEach((d) => existingFavs.push({ id: d.id, ...d.data() }));
           for (const item of DEFAULT_FAVORITES) {
-            const added = await addDoc(favsCol, item);
-            seededFavs.push({ id: added.id, ...item });
-          }
-          for (const combo of buildDefaultCombos(seededFavs)) {
-            await addDoc(combosCol, combo);
-          }
-          for (const log of DEFAULT_LOGS) {
-            await addDoc(logsCol, log);
-          }
-        } else {
-          const pData = profileSnap.data();
-          if ((pData.seed_version || 1) < CURRENT_SEED_VERSION) {
-            await setDoc(
-              profileRef,
-              { seed_version: CURRENT_SEED_VERSION, favorites_seeded: true, combos_seeded: true },
-              { merge: true }
-            );
-
-            const existingFavSnap = await getDocs(favsCol);
-            const existingFavs = [];
-            existingFavSnap.forEach((d) => existingFavs.push({ id: d.id, ...d.data() }));
-            for (const item of DEFAULT_FAVORITES) {
-              if (!existingFavs.some((f) => f.name === item.name)) {
-                const added = await addDoc(favsCol, item);
-                existingFavs.push({ id: added.id, ...item });
-              }
+            if (!existingFavs.some((f) => f.name === item.name)) {
+              const added = await addDoc(favsCol, item);
+              existingFavs.push({ id: added.id, ...item });
             }
+          }
 
-            const existingComboSnap = await getDocs(combosCol);
-            const existingCombos = [];
-            existingComboSnap.forEach((d) => existingCombos.push({ id: d.id, ...d.data() }));
-            for (const combo of buildDefaultCombos(existingFavs)) {
-              if (!existingCombos.some((c) => c.name === combo.name)) {
-                await addDoc(combosCol, combo);
-              }
-            }
-
-            const existingLogsSnap = await getDocs(logsCol);
-            if (existingLogsSnap.empty) {
-              for (const log of DEFAULT_LOGS) {
-                await addDoc(logsCol, log);
-              }
+          const existingComboSnap = await getDocs(combosCol);
+          const existingCombos = [];
+          existingComboSnap.forEach((d) => existingCombos.push({ id: d.id, ...d.data() }));
+          for (const combo of buildDefaultCombos(existingFavs)) {
+            if (!existingCombos.some((c) => c.name === combo.name)) {
+              await addDoc(combosCol, combo);
             }
           }
         }
+      }
 
+      activeUnsubscribers.push(
         onSnapshot(profileRef, (snap) => {
           if (snap.exists()) {
             userProfile = { ...DEFAULT_PROFILE, ...snap.data() };
             renderProfileUI();
             renderMacroCards();
             renderHistorySection();
+            renderGoogleAccountPanel();
           }
-        }, (err) => console.error("Profile 監聽錯誤:", err));
+        }, (err) => console.error("Profile 監聽錯誤:", err))
+      );
 
+      activeUnsubscribers.push(
         onSnapshot(checkinsRef, (snap) => {
           dailyCheckins = snap.exists() ? snap.data() : {};
           renderCreatineCard();
           renderHistorySection();
-        }, (err) => console.error("Checkins 監聽錯誤:", err));
+        }, (err) => console.error("Checkins 監聽錯誤:", err))
+      );
 
+      activeUnsubscribers.push(
         onSnapshot(usageRef, (snap) => {
           usageStats = snap.exists() ? snap.data() : {};
           renderQuickCarousel();
-        }, (err) => console.error("UsageStats 監聽錯誤:", err));
+        }, (err) => console.error("UsageStats 監聽錯誤:", err))
+      );
 
+      activeUnsubscribers.push(
         onSnapshot(favsCol, (snap) => {
           const list = [];
           snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
@@ -1371,8 +1484,10 @@
           renderQuickCarousel();
           renderDailyLogsTable();
           updateBackupStatsSummary();
-        }, (err) => console.error("FavoriteFoods 監聽錯誤:", err));
+        }, (err) => console.error("FavoriteFoods 監聽錯誤:", err))
+      );
 
+      activeUnsubscribers.push(
         onSnapshot(combosCol, (snap) => {
           const list = [];
           snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
@@ -1381,8 +1496,10 @@
           renderCombosUI();
           renderQuickCarousel();
           updateBackupStatsSummary();
-        }, (err) => console.error("FavoriteCombos 監聽錯誤:", err));
+        }, (err) => console.error("FavoriteCombos 監聽錯誤:", err))
+      );
 
+      activeUnsubscribers.push(
         onSnapshot(logsCol, (snap) => {
           const list = [];
           snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
@@ -1391,58 +1508,302 @@
           renderDailyLogsTable();
           renderHistorySection();
           updateBackupStatsSummary();
-        }, (err) => console.error("DailyLogs 監聽錯誤:", err));
+        }, (err) => console.error("DailyLogs 監聽錯誤:", err))
+      );
 
-        setSyncStatus("ok", "雲端已即時同步");
+      setSyncStatus("ok", user.isAnonymous ? "預覽沙盒同步中" : `Google 雲端已同步`);
+      renderGoogleAccountPanel();
+    }
+
+    async function initFirebase() {
+      loadLocalStateOrDefaults();
+      renderAll();
+
+      const firebaseConfig = resolveFirebaseConfig();
+      if (!firebaseConfig) {
+        useCloud = false;
+        setSyncStatus("warn", "待設定 Firebase 連線");
+        renderGoogleAccountPanel();
+        return;
+      }
+
+      try {
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        // 處理 iOS Safari / 行動裝置重新導向登入回傳結果
+        try {
+          await getRedirectResult(auth);
+        } catch (redirErr) {
+          console.warn("Redirect 登入檢查:", redirErr);
+        }
+
+        onAuthStateChanged(auth, async (user) => {
+          if (user) {
+            try {
+              await attachFirestoreSyncForUser(user);
+            } catch (syncErr) {
+              console.error("雲端同步啟動失敗:", syncErr);
+              setSyncStatus("error", "Firestore 權限或連線錯誤");
+              showToast(`雲端連線失敗：${syncErr.message}`, "error");
+            }
+          } else {
+            clearCloudListeners();
+            currentUser = null;
+            useCloud = false;
+            if (!isCustomFirebaseMode && typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+              await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+              setSyncStatus("warn", "尚未登入 Google 帳號");
+              loadLocalStateOrDefaults();
+              renderAll();
+            }
+          }
+        });
       } catch (err) {
         useCloud = false;
-        setSyncStatus("ok", "本機儲存模式");
-        loadLocalStateOrDefaults();
-        renderAll();
+        setSyncStatus("error", "Firebase 初始化失敗");
+        renderGoogleAccountPanel();
       }
     }
 
+    window.signInWithGoogle = async function () {
+      if (!auth) {
+        showToast("請先貼上您的 Firebase 設定檔", "info");
+        if (window.innerWidth < 1024) window.openMobileSidebar();
+        return;
+      }
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      try {
+        const result = await signInWithPopup(auth, provider);
+        if (result?.user) {
+          showToast(`歡迎回來，${result.user.displayName || "已登入 Google 帳號"}！`);
+        }
+      } catch (err) {
+        const code = String(err?.code || "");
+        if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+          await signInWithRedirect(auth, provider);
+        } else if (code === "auth/unauthorized-domain") {
+          showToast("請先在 Firebase Authentication「已授權網域」加入您的 github.io 網域", "error");
+        } else if (code !== "auth/popup-closed-by-user") {
+          showToast(`Google 登入失敗：${err.message}`, "error");
+        }
+      }
+    };
+
+    window.signOutGoogle = async function () {
+      if (!auth) return;
+      try {
+        clearCloudListeners();
+        await signOut(auth);
+        showToast("已登出 Google 帳號", "info");
+      } catch (err) {
+        showToast(`登出失敗：${err.message}`, "error");
+      }
+    };
+
+    window.onHeaderAccountClick = function () {
+      if (currentUser && !currentUser.isAnonymous) {
+        if (window.innerWidth < 1024) {
+          window.openMobileSidebar();
+        } else {
+          const sidebar = document.getElementById("app-sidebar");
+          if (sidebar?.classList.contains("lg:hidden")) window.toggleDesktopSidebar();
+        }
+        document.getElementById("google-account-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else {
+        window.signInWithGoogle();
+      }
+    };
+
+    window.saveCustomFirebaseConfigFromUI = function () {
+      const input = document.getElementById("custom-firebase-config-input");
+      try {
+        const parsed = parseFirebaseConfigText(input?.value || "");
+        if (!parsed) {
+          showToast("請先貼上 Firebase 設定內容", "info");
+          return;
+        }
+        localStorage.setItem(FB_CONFIG_STORAGE_KEY, JSON.stringify(parsed));
+        showToast("已儲存 Firebase 設定，正在重新連線...");
+        setTimeout(() => window.location.reload(), 500);
+      } catch (err) {
+        showToast(`設定格式錯誤：${err.message}`, "error");
+      }
+    };
+
+    window.saveGeminiApiKeyFromUI = async function () {
+      const input = document.getElementById("custom-gemini-key-input");
+      const key = String(input?.value || "").trim();
+      localStorage.setItem(GEMINI_KEY_STORAGE_KEY, key);
+      if (useCloud && currentUser && !currentUser.isAnonymous) {
+        await saveProfileToStore({ gemini_api_key: key });
+        showToast(key ? "Gemini API Key 已儲存並同步至您的 Google 帳號" : "已清除 Gemini API Key");
+      } else {
+        showToast(key ? "Gemini API Key 已儲存於此裝置" : "已清除 Gemini API Key");
+      }
+    };
+
+    function renderGoogleAccountPanel() {
+      const panel = document.getElementById("google-account-panel");
+      const headerBtn = document.getElementById("header-google-btn");
+      const isGoogleUser = Boolean(currentUser && !currentUser.isAnonymous);
+
+      // 更新頂部導覽列按鈕
+      if (headerBtn) {
+        if (isGoogleUser) {
+          const avatarHtml = currentUser.photoURL
+            ? `<img src="${escapeHtml(currentUser.photoURL)}" alt="頭像" onerror="this.style.display='none'" class="w-5 h-5 rounded-full object-cover" />`
+            : `<span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold flex items-center justify-center">G</span>`;
+          headerBtn.innerHTML = `
+            ${avatarHtml}
+            <span class="max-w-[76px] truncate">${escapeHtml(currentUser.displayName || "已同步")}</span>
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          `;
+        } else {
+          headerBtn.innerHTML = `
+            <span class="text-sm font-black text-blue-600">G</span>
+            <span>登入同步</span>
+          `;
+        }
+      }
+
+      if (!panel) return;
+
+      // 狀態 1：已使用 Google 帳號登入
+      if (isGoogleUser) {
+        const savedKey = getEffectiveGeminiApiKey();
+        panel.innerHTML = `
+          <div class="flex items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="relative shrink-0">
+                ${
+                  currentUser.photoURL
+                    ? `<img src="${escapeHtml(currentUser.photoURL)}" alt="Google 頭像" onerror="this.src='https://placehold.co/80x80/85b8a8/ffffff?text=G'" class="w-10 h-10 rounded-full object-cover ring-2 ring-emerald-500/40" />`
+                    : `<div class="w-10 h-10 rounded-full bg-emerald-600 text-white font-extrabold flex items-center justify-center">G</div>`
+                }
+                <span class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900"></span>
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-slate-900 dark:text-white truncate">${escapeHtml(currentUser.displayName || "Google 使用者")}</div>
+                <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(currentUser.email || "")}</div>
+              </div>
+            </div>
+            <button type="button" onclick="signOutGoogle()" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-950/40 text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-red-600 transition">
+              登出
+            </button>
+          </div>
+          <div class="mt-2.5 pt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-2">
+            <div class="text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold flex items-center justify-between">
+              <span>☁️ 飲食資料庫已綁定此 Google 帳號</span>
+              <span>跨裝置即時同步</span>
+            </div>
+            <div class="text-[9px] font-mono text-slate-400 break-all">UID: ${escapeHtml(currentUser.uid)}</div>
+            <details class="pt-1">
+              <summary class="cursor-pointer select-none text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600">
+                🔑 AI 辨識金鑰設定（選填，同步至帳號）
+              </summary>
+              <div class="mt-2 space-y-1.5">
+                <input type="password" id="custom-gemini-key-input" value="${escapeHtml(savedKey)}" placeholder="貼上 AIzaSy... Gemini API Key" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs focus:border-indigo-500 focus:outline-none" />
+                <button type="button" onclick="saveGeminiApiKeyFromUI()" class="w-full py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold transition">
+                  儲存並同步 AI 金鑰
+                </button>
+              </div>
+            </details>
+          </div>
+        `;
+        return;
+      }
+
+      // 狀態 2：已連結 Firebase，等待點擊 Google 登入
+      if (auth) {
+        panel.innerHTML = `
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-slate-900 dark:text-white">🔐 Google 帳號雲端連動</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300">未登入</span>
+            </div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+              登入 Google 帳號後，所有飲食紀錄、最愛食物與 InBody 目標將永久綁定您的帳號，換裝置或程式改版都不需再匯出 JSON。
+            </p>
+            <button type="button" onclick="signInWithGoogle()" class="w-full py-2.5 px-3 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-white border border-slate-300 dark:border-slate-600 text-xs font-extrabold shadow-sm flex items-center justify-center gap-2 active:scale-[0.98] transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/></svg>
+              <span>使用 Google 帳號登入並同步</span>
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      // 狀態 3：尚未填入 Firebase Config（初次部署至 GitHub Pages 時）
+      panel.innerHTML = `
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-slate-900 dark:text-white">🔗 連結 Firebase 與 Google 帳號</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">待設定</span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+            請貼上 Firebase 專案（YouAreWhatYouEat）的 <code class="font-mono text-[10px]">firebaseConfig</code> 設定，即可啟用 Google 帳號登入與永久雲端同步：
+          </p>
+          <textarea id="custom-firebase-config-input" rows="3" placeholder='貼上 { apiKey: "...", authDomain: "...", projectId: "..." }' class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-[11px] font-mono focus:border-emerald-500 focus:outline-none"></textarea>
+          <button type="button" onclick="saveCustomFirebaseConfigFromUI()" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm active:scale-[0.98] transition">
+            💾 儲存 Firebase 設定並連線
+          </button>
+        </div>
+      `;
+    }
+
     // ==========================================
-    // 5. 資料 CRUD 封裝
+    // 5. Firestore / 本機資料存取層 (CRUD)
     // ==========================================
     async function saveProfileToStore(patch) {
       userProfile = { ...userProfile, ...patch };
+      renderProfileUI();
+      renderMacroCards();
+      renderHistorySection();
+      renderGoogleAccountPanel();
       if (useCloud && currentUser) {
-        await setDoc(doc(db, "artifacts", appId, "users", currentUser.uid, "settings", "user_profile"), userProfile, { merge: true });
+        const ref = doc(db, "artifacts", appId, "users", currentUser.uid, "settings", "user_profile");
+        await setDoc(ref, patch, { merge: true });
       } else {
         saveLocalState();
-        renderProfileUI();
-        renderMacroCards();
-        renderHistorySection();
       }
     }
 
     async function saveCheckinsToStore() {
+      renderCreatineCard();
+      renderHistorySection();
       if (useCloud && currentUser) {
-        await setDoc(doc(db, "artifacts", appId, "users", currentUser.uid, "settings", "daily_checkins"), dailyCheckins);
+        const ref = doc(db, "artifacts", appId, "users", currentUser.uid, "settings", "daily_checkins");
+        await setDoc(ref, dailyCheckins);
       } else {
         saveLocalState();
-        renderCreatineCard();
-        renderHistorySection();
       }
     }
 
     async function bumpUsageStat(key) {
       const prev = usageStats[key] || { count: 0, lastUsed: 0 };
-      usageStats[key] = { count: toNum(prev.count) + 1, lastUsed: Date.now() };
+      usageStats[key] = {
+        count: toNum(prev.count) + 1,
+        lastUsed: Date.now()
+      };
+      renderQuickCarousel();
       if (useCloud && currentUser) {
-        await setDoc(doc(db, "artifacts", appId, "users", currentUser.uid, "settings", "usage_stats"), usageStats, { merge: true });
+        const ref = doc(db, "artifacts", appId, "users", currentUser.uid, "settings", "usage_stats");
+        await setDoc(ref, usageStats);
       } else {
         saveLocalState();
-        renderQuickCarousel();
       }
     }
 
     async function createFavoriteFood(item) {
       if (useCloud && currentUser) {
-        await addDoc(collection(db, "artifacts", appId, "users", currentUser.uid, "favorite_foods"), item);
+        const colRef = collection(db, "artifacts", appId, "users", currentUser.uid, "favorite_foods");
+        await addDoc(colRef, item);
       } else {
-        favoriteFoods.push({ id: `local_fav_${Date.now()}`, ...item });
+        favoriteFoods.push({ id: `local_fav_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, ...item });
         favoriteFoods.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "zh-Hant"));
         saveLocalState();
         renderFavoritesUI();
@@ -1469,9 +1830,10 @@
 
     async function createFavoriteCombo(combo) {
       if (useCloud && currentUser) {
-        await addDoc(collection(db, "artifacts", appId, "users", currentUser.uid, "favorite_combos"), combo);
+        const colRef = collection(db, "artifacts", appId, "users", currentUser.uid, "favorite_combos");
+        await addDoc(colRef, combo);
       } else {
-        favoriteCombos.push({ id: `local_combo_${Date.now()}`, ...combo });
+        favoriteCombos.push({ id: `local_combo_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, ...combo });
         favoriteCombos.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "zh-Hant"));
         saveLocalState();
         renderCombosUI();
@@ -1494,7 +1856,8 @@
 
     async function createDailyLog(entry) {
       if (useCloud && currentUser) {
-        await addDoc(collection(db, "artifacts", appId, "users", currentUser.uid, "daily_logs"), entry);
+        const colRef = collection(db, "artifacts", appId, "users", currentUser.uid, "daily_logs");
+        await addDoc(colRef, entry);
       } else {
         dailyLogs.push({ id: `local_log_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, ...entry });
         saveLocalState();
@@ -1509,7 +1872,8 @@
       if (useCloud && currentUser) {
         await updateDoc(doc(db, "artifacts", appId, "users", currentUser.uid, "daily_logs", id), patch);
       } else {
-        dailyLogs = dailyLogs.map((x) => (x.id === id ? { ...x, ...patch } : x));
+        const idx = dailyLogs.findIndex((x) => x.id === id);
+        if (idx !== -1) dailyLogs[idx] = { ...dailyLogs[idx], ...patch };
         saveLocalState();
         renderMacroCards();
         renderDailyLogsTable();
@@ -1535,29 +1899,24 @@
     // 6. UI 渲染函式
     // ==========================================
     function renderAll() {
+      renderGoogleAccountPanel();
       renderProfileUI();
+      renderMacroCards();
+      renderCreatineCard();
       renderFavoritesUI();
       renderComboBuilderItems();
       renderCombosUI();
       renderQuickCarousel();
-      renderMacroCards();
-      renderCreatineCard();
-      renderChatMessages();
       renderDailyLogsTable();
       renderHistorySection();
       updateBackupStatsSummary();
-    }
-
-    function updateBackupStatsSummary() {
-      const el = document.getElementById("backup-stats-summary");
-      if (!el) return;
-      el.textContent = `目前備份包含：${dailyLogs.length} 筆飲食紀錄 ｜ ${favoriteFoods.length} 項常用食物 ｜ ${favoriteCombos.length} 組組合餐`;
+      renderChatMessages();
     }
 
     function renderProfileUI() {
-      const setVal = (id, val) => {
+      const setVal = (id, v) => {
         const el = document.getElementById(id);
-        if (el) el.value = val ?? "";
+        if (el) el.value = v;
       };
       setVal("prof-goal", userProfile.goal_type || "增肌");
       setVal("prof-activity", userProfile.activity_level || "");
@@ -1571,197 +1930,12 @@
       setVal("prof-fat", userProfile.target_fat ?? 70);
 
       const adviceEl = document.getElementById("sidebar-ai-advice");
-      if (adviceEl) adviceEl.textContent = userProfile.ai_advice || "尚無 AI 營養建議";
+      if (adviceEl) adviceEl.textContent = userProfile.ai_advice || "尚無 AI 建議";
 
       const headerSummary = document.getElementById("header-goal-summary");
       if (headerSummary) {
-        headerSummary.textContent = `目標：${userProfile.goal_type || "增肌"} (${userProfile.target_calories} kcal) ｜ 台灣時間 (UTC+8)`;
+        headerSummary.textContent = `目標：${userProfile.goal_type || "增肌"} (${userProfile.target_calories || 2750} kcal) ｜ 台灣時間 (UTC+8)`;
       }
-    }
-
-    function renderFavoritesUI() {
-      const badge = document.getElementById("sidebar-fav-badge");
-      if (badge) badge.textContent = String(favoriteFoods.length);
-
-      const listEl = document.getElementById("sidebar-fav-list");
-      if (!listEl) return;
-
-      if (!favoriteFoods.length) {
-        listEl.innerHTML = `<div class="text-[11px] text-slate-400 py-2 text-center">尚無最愛食物</div>`;
-        return;
-      }
-
-      listEl.innerHTML = favoriteFoods
-        .map(
-          (f) => `
-            <div class="swipe-delete-item rounded-xl border border-slate-200/80 dark:border-slate-800" data-fav-id="${f.id}">
-              <div class="swipe-delete-actions rounded-xl">
-                <button
-                  type="button"
-                  onclick="deleteFavoriteFood('${f.id}')"
-                  class="w-[74px] h-full bg-red-500 hover:bg-red-600 text-white text-xs font-extrabold flex items-center justify-center active:bg-red-700 transition"
-                >
-                  刪除
-                </button>
-              </div>
-              <div class="swipe-delete-content flex items-center justify-between gap-2 bg-white dark:bg-slate-900 px-2.5 py-2 select-none">
-                <div class="min-w-0 flex-1">
-                  <div class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(f.name)} <span class="text-[10px] font-normal text-slate-400">(${escapeHtml(f.portion || "1份")})</span></div>
-                  <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    ${Math.round(toNum(f.calories))} kcal ｜ P ${round1(f.protein)}g · C ${round1(f.carbs)}g · F ${round1(f.fat)}g
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onclick="quickAddFavoriteFromSidebar('${f.id}')"
-                  title="加入當日飲食紀錄"
-                  class="shrink-0 w-7 h-7 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-600 hover:text-white border border-emerald-200/80 dark:border-emerald-500/30 flex items-center justify-center text-base font-extrabold leading-none active:scale-90 transition"
-                >
-                  ＋
-                </button>
-              </div>
-            </div>
-          `
-        )
-        .join("");
-
-      bindSwipeDeleteOnContainer(listEl, 74);
-    }
-
-    window.quickAddFavoriteFromSidebar = async function (id) {
-      const fav = favoriteFoods.find((f) => f.id === id);
-      if (!fav) return;
-      await createDailyLog({
-        date: selectedDate,
-        timestamp: getTwTimeStr(),
-        meal_name: fav.name,
-        calories: round1(fav.calories),
-        protein: round1(fav.protein),
-        carbs: round1(fav.carbs),
-        fat: round1(fav.fat)
-      });
-      await bumpUsageStat(`fav:${fav.name}`);
-      showToast(`已加入 ${selectedDate}：${fav.name}`);
-    };
-
-    function renderComboBuilderItems() {
-      const container = document.getElementById("combo-builder-items");
-      if (!container) return;
-
-      if (!favoriteFoods.length) {
-        container.innerHTML = `<div class="text-[11px] text-slate-400 py-2 text-center">請先於區塊 B 新增常用食物</div>`;
-        updateComboBuilderPreview();
-        return;
-      }
-
-      container.innerHTML = favoriteFoods
-        .map((f) => {
-          const checked = Object.prototype.hasOwnProperty.call(comboBuilderSelection, f.id);
-          const mult = checked ? comboBuilderSelection[f.id] : 1;
-          return `
-            <div class="flex items-center justify-between gap-2 rounded-xl border ${
-              checked
-                ? "border-violet-400 bg-violet-50/70 dark:bg-violet-950/30"
-                : "border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900"
-            } px-2.5 py-1.5">
-              <label class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
-                <input
-                  type="checkbox"
-                  ${checked ? "checked" : ""}
-                  onchange="toggleComboBuilderItem('${f.id}', this.checked)"
-                  class="rounded border-slate-300 text-violet-600 focus:ring-violet-500"
-                />
-                <span class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(f.name)}</span>
-              </label>
-              ${
-                checked
-                  ? `<div class="flex items-center gap-1 shrink-0">
-                       <span class="text-[10px] text-slate-400">×</span>
-                       <input
-                         type="number"
-                         min="0.1"
-                         step="0.5"
-                         value="${mult}"
-                         oninput="updateComboBuilderMult('${f.id}', this.value)"
-                         class="w-14 rounded-lg border border-violet-300 dark:border-violet-700 bg-white dark:bg-slate-900 px-1.5 py-0.5 text-xs font-bold text-right text-violet-700 dark:text-violet-300 focus:outline-none"
-                       />
-                     </div>`
-                  : `<span class="text-[10px] text-slate-400 shrink-0">${Math.round(toNum(f.calories))} kcal</span>`
-              }
-            </div>
-          `;
-        })
-        .join("");
-
-      updateComboBuilderPreview();
-    }
-
-    function updateComboBuilderPreview() {
-      const preview = document.getElementById("combo-builder-preview");
-      if (!preview) return;
-
-      const selectedEntries = Object.entries(comboBuilderSelection)
-        .map(([fid, mult]) => {
-          const f = favoriteFoods.find((x) => x.id === fid);
-          return f ? { f, mult: toNum(mult, 1) } : null;
-        })
-        .filter(Boolean);
-
-      if (!selectedEntries.length) {
-        preview.textContent = "尚未選擇食物模組";
-        return;
-      }
-
-      const cal = round1(selectedEntries.reduce((s, x) => s + toNum(x.f.calories) * x.mult, 0));
-      const pro = round1(selectedEntries.reduce((s, x) => s + toNum(x.f.protein) * x.mult, 0));
-      const carb = round1(selectedEntries.reduce((s, x) => s + toNum(x.f.carbs) * x.mult, 0));
-      const fat = round1(selectedEntries.reduce((s, x) => s + toNum(x.f.fat) * x.mult, 0));
-      const summaryNames = selectedEntries.map((x) => `${x.f.name}×${x.mult}`).join(" + ");
-
-      preview.innerHTML = `
-        <div class="font-bold truncate">${escapeHtml(summaryNames)}</div>
-        <div class="mt-0.5 font-semibold">🔥 ${Math.round(cal)} kcal ｜ P ${pro}g · C ${carb}g · F ${fat}g</div>
-      `;
-    }
-
-    function renderCombosUI() {
-      const badge = document.getElementById("sidebar-combo-badge");
-      if (badge) badge.textContent = String(favoriteCombos.length);
-
-      const listEl = document.getElementById("sidebar-combo-list");
-      if (!listEl) return;
-
-      if (!favoriteCombos.length) {
-        listEl.innerHTML = `<div class="text-[11px] text-slate-400 py-2 text-center">尚無常吃組合餐</div>`;
-        return;
-      }
-
-      listEl.innerHTML = favoriteCombos
-        .map((c) => {
-          const itemsDesc = Array.isArray(c.items)
-            ? c.items.map((it) => `${it.name}×${it.multiplier ?? 1}`).join(" + ")
-            : "";
-          return `
-            <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-2">
-              <div class="min-w-0 flex-1">
-                <div class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(c.name)}</div>
-                ${itemsDesc ? `<div class="text-[10px] text-slate-400 truncate">${escapeHtml(itemsDesc)}</div>` : ""}
-                <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  ${Math.round(toNum(c.calories))} kcal ｜ P ${round1(c.protein)}g · C ${round1(c.carbs)}g · F ${round1(c.fat)}g
-                </div>
-              </div>
-              <button
-                type="button"
-                onclick="deleteFavoriteCombo('${c.id}')"
-                title="刪除組合餐"
-                class="shrink-0 p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition"
-              >
-                🗑️
-              </button>
-            </div>
-          `;
-        })
-        .join("");
     }
 
     function getDayTotals(dateStr) {
@@ -1778,40 +1952,78 @@
     function renderMacroCards() {
       const grid = document.getElementById("macro-cards-grid");
       if (!grid) return;
-
       const totals = getDayTotals(selectedDate);
+
       const cards = [
-        { label: "熱量", icon: "🔥", cur: totals.calories, tar: Math.max(1, toNum(userProfile.target_calories, 2750)), unit: "kcal", color: "#f97316", isInt: true },
-        { label: "蛋白質", icon: "🥩", cur: totals.protein, tar: Math.max(1, toNum(userProfile.target_protein, 160)), unit: "g", color: "#2563eb", isInt: false },
-        { label: "碳水化合物", icon: "🍚", cur: totals.carbs, tar: Math.max(1, toNum(userProfile.target_carbs, 370)), unit: "g", color: "#0d9488", isInt: false },
-        { label: "脂肪", icon: "🥑", cur: totals.fat, tar: Math.max(1, toNum(userProfile.target_fat, 70)), unit: "g", color: "#eab308", isInt: false }
+        {
+          label: "熱量",
+          icon: "🔥",
+          cur: totals.calories,
+          tar: Math.max(1, toNum(userProfile.target_calories, 2750)),
+          unit: "kcal",
+          barColor: "bg-[#f97316]",
+          textColor: "text-[#f97316]",
+          isInt: true
+        },
+        {
+          label: "蛋白質",
+          icon: "🥩",
+          cur: totals.protein,
+          tar: Math.max(1, toNum(userProfile.target_protein, 160)),
+          unit: "g",
+          barColor: "bg-[#2563eb]",
+          textColor: "text-[#2563eb]",
+          isInt: false
+        },
+        {
+          label: "碳水化合物",
+          icon: "🍚",
+          cur: totals.carbs,
+          tar: Math.max(1, toNum(userProfile.target_carbs, 370)),
+          unit: "g",
+          barColor: "bg-[#0d9488]",
+          textColor: "text-[#0d9488]",
+          isInt: false
+        },
+        {
+          label: "脂肪",
+          icon: "🥑",
+          cur: totals.fat,
+          tar: Math.max(1, toNum(userProfile.target_fat, 70)),
+          unit: "g",
+          barColor: "bg-[#eab308]",
+          textColor: "text-[#ca8a04] dark:text-[#eab308]",
+          isInt: false
+        }
       ];
 
       grid.innerHTML = cards
         .map((c) => {
           const pct = (c.cur / c.tar) * 100;
-          const barW = Math.min(100, Math.max(0, pct));
+          const barWidth = Math.min(100, Math.max(0, pct));
           const diff = c.tar - c.cur;
           const isOver = diff < 0;
-          const fillColor = isOver ? "#ef4444" : c.color;
           const curStr = c.isInt ? Math.round(c.cur) : c.cur.toFixed(1);
+          const tarStr = Math.round(c.tar);
           const diffStr = c.isInt ? Math.round(Math.abs(diff)) : Math.abs(diff).toFixed(1);
-          const statusText = isOver ? `超標 ${diffStr} ${c.unit}` : `剩餘 ${diffStr} ${c.unit}`;
-          const statusColor = isOver ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400";
 
           return `
-            <div class="rounded-2xl border border-[#e2e8f0] dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm hover:shadow transition">
-              <div class="flex items-center justify-between mb-1.5">
-                <span class="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200">${c.icon} ${c.label}</span>
-                <span class="text-xs font-extrabold" style="color:${fillColor}">${Math.round(pct)}%</span>
+            <div class="rounded-2xl border border-[#e2e8f0] dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 sm:p-4 shadow-sm flex flex-col justify-between gap-2.5">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                  <span>${c.icon}</span><span>${c.label}</span>
+                </span>
+                <span class="text-xs font-extrabold ${isOver ? "text-red-500" : c.textColor}">${Math.round(pct)}%</span>
               </div>
-              <div class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-2.5">
-                ${curStr} <span class="text-xs font-medium text-slate-400">/ ${Math.round(c.tar)} ${c.unit}</span>
+              <div class="text-lg sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">
+                ${curStr} <span class="text-xs font-semibold text-slate-400">/ ${tarStr} ${c.unit}</span>
               </div>
-              <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden mb-2">
-                <div class="h-full rounded-full transition-all duration-300" style="width:${barW.toFixed(1)}%; background:${fillColor}"></div>
+              <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-300 ${isOver ? "bg-red-500" : c.barColor}" style="width: ${barWidth.toFixed(1)}%"></div>
               </div>
-              <div class="text-[11px] sm:text-xs font-bold ${statusColor}">${statusText}</div>
+              <div class="text-[11px] font-bold ${isOver ? "text-red-500" : "text-emerald-600 dark:text-emerald-400"}">
+                ${isOver ? `超標 ${diffStr} ${c.unit}` : `剩餘 ${diffStr} ${c.unit}`}
+              </div>
             </div>
           `;
         })
@@ -1823,51 +2035,234 @@
       if (!container) return;
       const done = Boolean(dailyCheckins?.[selectedDate]?.creatine);
 
-      const cardClasses = done
-        ? "border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/80 dark:bg-emerald-950/30"
-        : "border-amber-200 dark:border-amber-800/60 bg-amber-50/80 dark:bg-amber-950/25";
-
-      const titleText = done ? "每日肌酸目標：已完成" : "每日肌酸目標：尚未確認";
-      const subText = done ? `${selectedDate} 已完成打卡` : `提醒自己 ${selectedDate} 記得補充肌酸`;
-      const titleColor = done ? "text-emerald-900 dark:text-emerald-200" : "text-amber-950 dark:text-amber-200";
-      const subColor = done ? "text-emerald-700/80 dark:text-emerald-300/80" : "text-amber-800/80 dark:text-amber-300/80";
-
-      const checkboxBtn = done
-        ? `<button
-             type="button"
-             onclick="toggleCreatineCheckin()"
-             aria-label="取消肌酸打卡"
-             aria-pressed="true"
-             class="shrink-0 w-9 h-9 rounded-xl border-2 border-slate-900 dark:border-slate-100 bg-white dark:bg-slate-800 flex items-center justify-center shadow-sm active:scale-90 transition"
-           >
-             <svg viewBox="0 0 24 24" class="w-5 h-5 stroke-slate-900 dark:stroke-white" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-               <polyline points="20 6 9 17 4 12"></polyline>
-             </svg>
-           </button>`
-        : `<button
-             type="button"
-             onclick="toggleCreatineCheckin()"
-             aria-label="確認今日已服用肌酸"
-             aria-pressed="false"
-             class="shrink-0 w-9 h-9 rounded-xl border-2 border-slate-700/70 dark:border-slate-400 bg-white/80 dark:bg-slate-900/70 hover:border-slate-900 dark:hover:border-white flex items-center justify-center shadow-sm active:scale-90 transition"
-           ></button>`;
-
       container.innerHTML = `
-        <div class="rounded-2xl border ${cardClasses} px-4 py-2.5 flex flex-row items-center justify-between gap-3">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <span class="w-8 h-8 rounded-xl bg-white/80 dark:bg-slate-900/60 flex items-center justify-center text-base shrink-0 shadow-sm">💊</span>
+        <div class="rounded-2xl border ${
+          done
+            ? "border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/30"
+            : "border-amber-200/90 dark:border-amber-800/60 bg-amber-50/60 dark:bg-amber-950/20"
+        } px-4 py-3 flex items-center justify-between gap-3 shadow-sm transition-colors">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl ${
+              done ? "bg-emerald-100 dark:bg-emerald-500/20" : "bg-amber-100/80 dark:bg-amber-500/20"
+            } flex items-center justify-center text-lg shrink-0">
+              💊
+            </div>
             <div class="min-w-0">
-              <div class="text-xs sm:text-sm font-extrabold ${titleColor} truncate">${titleText}</div>
-              <div class="text-[11px] ${subColor} truncate">${subText}</div>
+              <div class="text-xs sm:text-sm font-extrabold ${
+                done ? "text-emerald-900 dark:text-emerald-200" : "text-amber-950 dark:text-amber-200"
+              } truncate">
+                每日肌酸目標：${done ? "已確認服用" : "尚未確認"}
+              </div>
+              <div class="text-[11px] ${
+                done ? "text-emerald-700/80 dark:text-emerald-300/80" : "text-amber-800/80 dark:text-amber-300/80"
+              } truncate">
+                ${done ? `${selectedDate} 已完成肌酸補充` : `提醒自己 ${selectedDate} 記得補充肌酸`}
+              </div>
             </div>
           </div>
-          ${checkboxBtn}
+
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked="${done ? "true" : "false"}"
+            aria-label="確認今日已服用肌酸"
+            onclick="toggleCreatineCheckin()"
+            class="shrink-0 w-10 h-10 rounded-xl border-2 ${
+              done
+                ? "border-slate-900 dark:border-white bg-white dark:bg-slate-900 shadow-sm"
+                : "border-amber-400/90 dark:border-amber-500/70 bg-white/90 dark:bg-slate-900/80 hover:border-slate-700"
+            } flex items-center justify-center active:scale-90 transition"
+          >
+            ${
+              done
+                ? `<svg class="w-5 h-5 text-slate-900 dark:text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`
+                : ""
+            }
+          </button>
         </div>
       `;
     }
 
+    function renderFavoritesUI() {
+      const badge = document.getElementById("sidebar-fav-badge");
+      const listEl = document.getElementById("sidebar-fav-list");
+      if (badge) badge.textContent = String(favoriteFoods.length);
+      if (!listEl) return;
+
+      if (!favoriteFoods.length) {
+        listEl.innerHTML = `<div class="text-[11px] text-slate-400 py-2 text-center">尚無最愛食物</div>`;
+        return;
+      }
+
+      listEl.innerHTML = favoriteFoods
+        .map(
+          (f) => `
+            <div class="swipe-delete-item rounded-xl border border-slate-200/80 dark:border-slate-800">
+              <div class="swipe-delete-actions">
+                <button
+                  type="button"
+                  onclick="deleteFavoriteFood('${f.id}')"
+                  class="w-[68px] h-full bg-red-500 hover:bg-red-600 text-white text-xs font-extrabold flex items-center justify-center active:bg-red-700 transition"
+                >
+                  刪除
+                </button>
+              </div>
+              <div class="swipe-delete-content bg-white dark:bg-slate-900 px-2.5 py-2 flex items-center justify-between gap-2 select-none">
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+                    ${escapeHtml(f.name)} <span class="font-normal text-slate-400">(${escapeHtml(f.portion || "1份")})</span>
+                  </div>
+                  <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    ${Math.round(toNum(f.calories))} kcal ｜ P:${round1(f.protein)}g C:${round1(f.carbs)}g F:${round1(f.fat)}g
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onclick="quickAddFavoriteFromSidebar('${f.id}')"
+                  title="一鍵加入今日飲食紀錄"
+                  class="shrink-0 w-7 h-7 rounded-full bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-600 text-emerald-700 dark:text-emerald-300 hover:text-white border border-emerald-200 dark:border-emerald-500/30 text-sm font-black flex items-center justify-center active:scale-90 transition"
+                >
+                  ＋
+                </button>
+              </div>
+            </div>
+          `
+        )
+        .join("");
+
+      bindSwipeDeleteOnContainer(listEl, 68);
+    }
+
+    window.quickAddFavoriteFromSidebar = async function (id) {
+      const fav = favoriteFoods.find((f) => f.id === id);
+      if (!fav) return;
+      await createDailyLog({
+        date: selectedDate,
+        timestamp: getTwTimeStr(),
+        meal_name: fav.name,
+        calories: round1(fav.calories),
+        protein: round1(fav.protein),
+        carbs: round1(fav.carbs),
+        fat: round1(fav.fat)
+      });
+      await bumpUsageStat(`fav:${fav.name}`);
+      showToast(`已加入紀錄：${fav.name}`);
+    };
+
+    function renderComboBuilderItems() {
+      const box = document.getElementById("combo-builder-items");
+      if (!box) return;
+
+      if (!favoriteFoods.length) {
+        box.innerHTML = `<div class="text-[11px] text-slate-400 py-2">請先在區塊 B 新增常吃食物</div>`;
+        updateComboBuilderPreview();
+        return;
+      }
+
+      box.innerHTML = favoriteFoods
+        .map((f) => {
+          const checked = Object.prototype.hasOwnProperty.call(comboBuilderSelection, f.id);
+          const mult = checked ? comboBuilderSelection[f.id] : 1;
+          return `
+            <div class="rounded-lg border ${
+              checked ? "border-violet-400 bg-violet-50/70 dark:bg-violet-950/30" : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+            } px-2.5 py-1.5 flex items-center justify-between gap-2">
+              <label class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
+                <input
+                  type="checkbox"
+                  ${checked ? "checked" : ""}
+                  onchange="toggleComboBuilderItem('${f.id}', this.checked)"
+                  class="rounded text-violet-600 focus:ring-violet-500"
+                />
+                <span class="text-[11px] font-bold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(f.name)}</span>
+              </label>
+              ${
+                checked
+                  ? `<div class="flex items-center gap-1 shrink-0">
+                      <span class="text-[10px] text-slate-400">×</span>
+                      <input type="number" min="0.1" step="0.5" value="${mult}" oninput="updateComboBuilderMult('${f.id}', this.value)" class="w-12 rounded border border-violet-300 dark:border-violet-700 bg-white dark:bg-slate-950 px-1.5 py-0.5 text-[11px] font-bold text-right" />
+                    </div>`
+                  : `<span class="text-[10px] text-slate-400 shrink-0">${Math.round(toNum(f.calories))} kcal</span>`
+              }
+            </div>
+          `;
+        })
+        .join("");
+
+      updateComboBuilderPreview();
+    }
+
+    function updateComboBuilderPreview() {
+      const preview = document.getElementById("combo-builder-preview");
+      if (!preview) return;
+      const entries = Object.entries(comboBuilderSelection)
+        .map(([fid, mult]) => {
+          const f = favoriteFoods.find((x) => x.id === fid);
+          return f ? { f, mult: toNum(mult, 1) } : null;
+        })
+        .filter(Boolean);
+
+      if (!entries.length) {
+        preview.textContent = "尚未選擇食物模組";
+        return;
+      }
+
+      const cal = round1(entries.reduce((s, e) => s + e.f.calories * e.mult, 0));
+      const pro = round1(entries.reduce((s, e) => s + e.f.protein * e.mult, 0));
+      const carb = round1(entries.reduce((s, e) => s + e.f.carbs * e.mult, 0));
+      const fat = round1(entries.reduce((s, e) => s + e.f.fat * e.mult, 0));
+
+      preview.innerHTML = `
+        <div class="font-bold">組合合計：🔥 ${Math.round(cal)} kcal</div>
+        <div class="text-[10px] mt-0.5">蛋白質 ${pro}g ｜ 碳水 ${carb}g ｜ 脂肪 ${fat}g</div>
+      `;
+    }
+
+    function renderCombosUI() {
+      const badge = document.getElementById("sidebar-combo-badge");
+      const listEl = document.getElementById("sidebar-combo-list");
+      if (badge) badge.textContent = String(favoriteCombos.length);
+      if (!listEl) return;
+
+      if (!favoriteCombos.length) {
+        listEl.innerHTML = `<div class="text-[11px] text-slate-400 py-2 text-center">尚無常吃組合餐</div>`;
+        return;
+      }
+
+      listEl.innerHTML = favoriteCombos
+        .map((c) => {
+          const desc = (c.items || []).map((i) => `${i.name}×${i.multiplier || 1}`).join(" + ");
+          return `
+            <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-2 flex items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(c.name)}</div>
+                <div class="text-[10px] text-slate-400 truncate">${escapeHtml(desc)}</div>
+                <div class="text-[10px] text-violet-600 dark:text-violet-400 font-semibold mt-0.5">
+                  ${Math.round(toNum(c.calories))} kcal ｜ P:${round1(c.protein)}g C:${round1(c.carbs)}g F:${round1(c.fat)}g
+                </div>
+              </div>
+              <button
+                type="button"
+                onclick="deleteFavoriteCombo('${c.id}')"
+                title="刪除組合餐"
+                class="shrink-0 w-7 h-7 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 text-xs font-bold flex items-center justify-center transition"
+              >
+                ✕
+              </button>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function updateBackupStatsSummary() {
+      const el = document.getElementById("backup-stats-summary");
+      if (!el) return;
+      el.textContent = `目前備份包含：${dailyLogs.length} 筆飲食紀錄 ｜ ${favoriteFoods.length} 項常用食物 ｜ ${favoriteCombos.length} 組組合餐`;
+    }
+
     // ==========================================
-    // 7. iPod Cover Flow 全部食物庫快速加入區（Top 10 依頻率優先）
+    // 7. iPod Cover Flow 全部食物庫滑動區 (Top 10 依頻率優先)
     // ==========================================
     function buildTop10QuickItems() {
       const items = [];
