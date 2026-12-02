@@ -819,18 +819,18 @@
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // ==========================================
-    // 0. GitHub Pages 專屬 Firebase 設定（可貼在此處，或直接在網頁側邊欄貼上儲存）
+    // 0. GitHub Pages 專屬 Firebase 設定 (dietcoachlite)
     // ==========================================
     const GITHUB_PAGES_FIREBASE_CONFIG = {
-      apiKey: "",
-      authDomain: "",
-      projectId: "",
-      storageBucket: "",
-      messagingSenderId: "",
-      appId: ""
+      apiKey: "AIzaSyCVNi7UHq8o6Bi-6s3bU1fMKLEbCCgVcmg",
+      authDomain: "dietcoachlite.firebaseapp.com",
+      projectId: "dietcoachlite",
+      storageBucket: "dietcoachlite.firebasestorage.app",
+      messagingSenderId: "225037089706",
+      appId: "1:225037089706:web:578b6b343fc000cc4f49d3",
+      measurementId: "G-X3D49SEWJ0"
     };
-    const DEFAULT_GEMINI_API_KEY = ""; // 選填：亦可於登入 Google 後在側邊欄輸入並同步至雲端
-    const FB_CONFIG_STORAGE_KEY = "diet_coach_custom_firebase_v1";
+    const DEFAULT_GEMINI_API_KEY = ""; // 保持空白，切勿將 Gemini API Key 寫死在公開的 GitHub 程式碼中
     const GEMINI_KEY_STORAGE_KEY = "diet_coach_gemini_key_v1";
 
     // ==========================================
@@ -1315,49 +1315,9 @@
       activeUnsubscribers = [];
     }
 
-    function parseFirebaseConfigText(rawText) {
-      let text = String(rawText || "").trim();
-      if (!text) return null;
-      // 允許直接貼上 Firebase Console 整段 JS 程式碼（含 const firebaseConfig = { ... };）
-      const objMatch = text.match(/\{[\s\S]*\}/);
-      if (!objMatch) throw new Error("找不到有效的 { ... } 設定物件");
-      let objStr = objMatch[0]
-        .replace(/\/\/.*$/gm, "")
-        .replace(/\/\*[\s\S]*?\*\//g, "")
-        .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
-        .replace(/,\s*([}\]])/g, "$1");
-      const parsed = JSON.parse(objStr);
-      if (!parsed.apiKey || !parsed.projectId) {
-        throw new Error("設定檔缺少 apiKey 或 projectId");
-      }
-      return parsed;
-    }
-
     function resolveFirebaseConfig() {
-      // 1. 優先使用程式碼上方填寫的 GITHUB_PAGES_FIREBASE_CONFIG
-      if (GITHUB_PAGES_FIREBASE_CONFIG.apiKey && GITHUB_PAGES_FIREBASE_CONFIG.projectId) {
-        isCustomFirebaseMode = true;
-        return GITHUB_PAGES_FIREBASE_CONFIG;
-      }
-      // 2. 其次檢查瀏覽器已儲存的自訂 Firebase Config
-      try {
-        const saved = localStorage.getItem(FB_CONFIG_STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed && parsed.apiKey && parsed.projectId) {
-            isCustomFirebaseMode = true;
-            return parsed;
-          }
-        }
-      } catch {}
-      // 3. 最後回退至 Gemini 預覽環境內建設定
-      if (typeof __firebase_config !== "undefined" && __firebase_config) {
-        isCustomFirebaseMode = false;
-        return typeof __firebase_config === "string"
-          ? JSON.parse(__firebase_config)
-          : __firebase_config;
-      }
-      return null;
+      isCustomFirebaseMode = true;
+      return GITHUB_PAGES_FIREBASE_CONFIG;
     }
 
     async function attachFirestoreSyncForUser(user) {
@@ -1570,8 +1530,7 @@
 
     window.signInWithGoogle = async function () {
       if (!auth) {
-        showToast("請先貼上您的 Firebase 設定檔", "info");
-        if (window.innerWidth < 1024) window.openMobileSidebar();
+        showToast("Firebase 連線尚未就緒，請重新整理頁面後再試", "error");
         return;
       }
       const provider = new GoogleAuthProvider();
@@ -1615,22 +1574,6 @@
         document.getElementById("google-account-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
       } else {
         window.signInWithGoogle();
-      }
-    };
-
-    window.saveCustomFirebaseConfigFromUI = function () {
-      const input = document.getElementById("custom-firebase-config-input");
-      try {
-        const parsed = parseFirebaseConfigText(input?.value || "");
-        if (!parsed) {
-          showToast("請先貼上 Firebase 設定內容", "info");
-          return;
-        }
-        localStorage.setItem(FB_CONFIG_STORAGE_KEY, JSON.stringify(parsed));
-        showToast("已儲存 Firebase 設定，正在重新連線...");
-        setTimeout(() => window.location.reload(), 500);
-      } catch (err) {
-        showToast(`設定格式錯誤：${err.message}`, "error");
       }
     };
 
@@ -1737,20 +1680,16 @@
         return;
       }
 
-      // 狀態 3：尚未填入 Firebase Config（初次部署至 GitHub Pages 時）
+      // 狀態 3：Firebase 尚未初始化完成或發生連線異常
       panel.innerHTML = `
-        <div class="space-y-2.5">
+        <div class="space-y-1.5">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold text-slate-900 dark:text-white">🔗 連結 Firebase 與 Google 帳號</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">待設定</span>
+            <span class="text-xs font-extrabold text-slate-900 dark:text-white">☁️ Google 帳號雲端連動</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">連線中</span>
           </div>
           <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-            請貼上 Firebase 專案（YouAreWhatYouEat）的 <code class="font-mono text-[10px]">firebaseConfig</code> 設定，即可啟用 Google 帳號登入與永久雲端同步：
+            正在連線至 Firebase 專案（dietcoachlite），若長時間未完成請重新整理頁面。
           </p>
-          <textarea id="custom-firebase-config-input" rows="3" placeholder='貼上 { apiKey: "...", authDomain: "...", projectId: "..." }' class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-[11px] font-mono focus:border-emerald-500 focus:outline-none"></textarea>
-          <button type="button" onclick="saveCustomFirebaseConfigFromUI()" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm active:scale-[0.98] transition">
-            💾 儲存 Firebase 設定並連線
-          </button>
         </div>
       `;
     }
